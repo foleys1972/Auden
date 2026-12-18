@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auden</title>
+<style>
+:root{--bg:#f4f6f9;--panel:#fff;--ink:#17202b;--muted:#5d6b7a;--line:#dde3ea;--accent:#1f6feb;--accent-ink:#fff;--ok:#1a7f37;--warn:#9a6700;--bad:#cf222e;--chip:#eef2f7;--code:#f6f8fa;--shadow:0 1px 2px rgba(16,24,40,.06)}
+@media (prefers-color-scheme:dark){:root{--bg:#0f141a;--panel:#161c24;--ink:#e6edf3;--muted:#9aa7b4;--line:#2a3441;--accent:#4c8dff;--accent-ink:#fff;--ok:#3fb950;--warn:#d29922;--bad:#f85149;--chip:#1f2833;--code:#0d1117;--shadow:none}}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font:14px/1.45 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;align-items:center;gap:12px;padding:10px 18px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{font-size:16px;margin:0;font-weight:600}header .sp{flex:1}
+.wrap{display:grid;grid-template-columns:250px 1fr;height:calc(100% - 49px)}
+nav{border-right:1px solid var(--line);background:var(--panel);overflow:auto;padding:12px}
+main{overflow:auto;padding:18px 22px 40px}
+.node{display:block;width:100%;text-align:left;border:1px solid transparent;background:none;color:inherit;padding:9px 10px;border-radius:8px;cursor:pointer;margin-bottom:4px;font:inherit}
+.node:hover{background:var(--chip)}.node.sel{background:var(--chip);border-color:var(--line)}
+.node b{display:block;font-weight:600}.node small{color:var(--muted)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px;box-shadow:var(--shadow)}
+.card h2{font-size:14px;margin:0 0 4px;font-weight:600}.card p.help{margin:0 0 12px;color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px 16px}
+label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:4px}
+input,select{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--ink);font:inherit}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.field small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+button.b{padding:7px 13px;border-radius:7px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;cursor:pointer}
+button.b:hover{background:var(--chip)}button.b:disabled{opacity:.5;cursor:default}
+button.p{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}button.p:hover{filter:brightness(1.08);background:var(--accent)}
+button.d{color:var(--bad)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;background:var(--chip);color:var(--muted);font-weight:600}
+.badge.ok{color:var(--ok)}.badge.warn{color:var(--warn)}.badge.bad{color:var(--bad)}
+.note{padding:10px 12px;border-radius:8px;background:var(--chip);font-size:13px;margin:10px 0}
+.note.bad{color:var(--bad)}.note.ok{color:var(--ok)}.note.warn{color:var(--warn)}
+pre.log{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:10px;max-height:340px;overflow:auto;font:12px/1.4 Consolas,monospace;white-space:pre-wrap;word-break:break-all;margin:0}
+.title{display:flex;align-items:center;gap:10px;margin-bottom:14px}.title h2{margin:0;font-size:20px}
+a{color:var(--accent)}.mono{font-family:Consolas,monospace}.muted{color:var(--muted)}
+dialog{border:1px solid var(--line);border-radius:12px;padding:20px;background:var(--panel);color:var(--ink);width:min(520px,94vw)}
+dialog::backdrop{background:rgba(0,0,0,.35)}dialog h3{margin:0 0 12px}
+.roles{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
+.roles button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:10px;text-align:left;cursor:pointer;font:inherit}
+.roles button.sel{border-color:var(--accent);outline:1px solid var(--accent)}.roles small{display:block;color:var(--muted);font-size:12px}
+.empty{color:var(--muted);text-align:center;margin-top:80px}
+#toast{position:fixed;bottom:18px;right:18px;max-width:420px;padding:10px 14px;border-radius:8px;background:var(--ink);color:var(--panel);display:none;font-size:13px}
+@media (max-width:760px){.wrap{grid-template-columns:1fr}nav{border-right:0;border-bottom:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header><h1>Auden</h1><span id="host" class="muted"></span><span class="sp"></span><span id="admin" class="badge"></span></header>
+<div class="wrap">
+  <nav><button class="b p" style="width:100%;margin-bottom:10px" id="add">Add a node</button><div id="list"></div></nav>
+  <main id="main"><div class="empty">Add a node to set up this server as the Auden Capture console, a logger, a router or an import server.</div></main>
+</div>
+
+<dialog id="dAdd"><h3>Add a node to this server</h3>
+  <div class="roles" id="roles">
+    <button data-role="console"><b>Auden Capture</b><small>Admin web UI, API and processing. One per system. Needs PostgreSQL.</small></button>
+    <button data-role="logger"><b>Logger</b><small>Records calls (SIPREC, Cisco BiB)</small></button>
+    <button data-role="router"><b>Router</b><small>Places new calls on loggers. Own server.</small></button>
+    <button data-role="importer"><b>Import server</b><small>Zoom, Genesys, Teams, Bloomberg</small></button>
+  </div>
+  <div class="field"><label>Node name (this server)</label><input id="aName" placeholder="e.g. lon-logger-1"><small>Lower-case letters, digits and dashes. Also the Windows service name (SIPRec-name).</small></div>
+  <div class="field" style="margin-top:10px" id="aUrlRow"><label>Console to join (IP address or host name)</label><input id="aUrl" placeholder="e.g. 10.20.0.15 or recorder-console.example.net"><small>The app finds the console and asks to join. An admin approves it in the console (Integrations → Recorders → Join requests); then this node connects by itself.</small></div>
+  <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="b" data-close>Cancel</button><button class="b p" id="aGo">Add node and ask to join</button></div>
+</dialog>
+
+<div id="toast" role="status"></div>
+
+<script>
+const KEY='__KEY__';
+let S=null, sel=null, addRole='logger', logTimer=null, joinTimer=null;
+const $=(id)=>document.getElementById(id);
+const esc=(v)=>String(v??'').replace(/[&<>"']/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(m,u,b){const r=await fetch(u,{method:m,headers:{'X-App-Key':KEY,...(b?{'Content-Type':'application/json'}:{})},body:b?JSON.stringify(b):undefined});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||r.statusText);return d;}
+function toast(t,bad){const e=$('toast');e.textContent=t;e.style.background=bad?'var(--bad)':'';e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',bad?7000:3500);}
+const ROLE={console:'Auden Capture',logger:'Logger',router:'Router',importer:'Import server',transcriber:'Auden Transcription (retired)'};
+const SVC={running:'ok',stopped:'warn','not installed':'','start pending':'warn','stop pending':'warn'};
+
+async function load(keep){S=await api('GET','/api/state');$('host').textContent=`${S.host} · v${S.version}`;
+  const a=$('admin');a.textContent=S.elevated?'administrator':'not administrator — services and firewall locked';a.className='badge '+(S.elevated?'ok':'warn');
+  if(!S.nodes.find(n=>n.instance===sel))sel=S.nodes[0]?.instance||null;
+  $('list').innerHTML=S.nodes.length?S.nodes.map(n=>`<button class="node ${n.instance===sel?'sel':''}" data-n="${esc(n.instance)}"><b>${esc(n.instance)}</b><small>${ROLE[n.role]} · ${esc(n.service.state)}</small></button>`).join(''):'<p class="muted">No nodes yet.</p>';
+  if(!keep)render();}
+document.addEventListener('click',(e)=>{const b=e.target.closest('[data-n]');if(b){sel=b.dataset.n;load();}if(e.target.matches('[data-close]'))e.target.closest('dialog').close();});
+
+function field(k,label,v,o={}){const t=o.type||'text';
+  if(t==='select')return `<div class="field"><label>${label}</label><select data-k="${k}">${o.options.map(x=>`<option value="${esc(x.v)}" ${String(x.v)===String(v??'')?'selected':''}>${esc(x.l)}</option>`).join('')}</select>${o.help?`<small>${o.help}</small>`:''}</div>`;
+  return `<div class="field"><label>${label}</label><input data-k="${k}" type="${t}" value="${esc(Array.isArray(v)?v.join(', '):v)}" placeholder="${esc(o.ph||'')}">${o.help?`<small>${o.help}</small>`:''}</div>`;}
+const ipOpts=(v,any)=>[...(any?[{v:'0.0.0.0',l:'All addresses (0.0.0.0)'}]:[{v:'',l:'— choose —'}]),...S.ips.map(i=>({v:i,l:i})),...(v&&!S.ips.includes(v)&&v!=='0.0.0.0'?[{v,l:v}]:[])];
+
+function render(){const n=S.nodes.find(x=>x.instance===sel);const m=$('main');clearInterval(logTimer);clearInterval(joinTimer);
+  if(!n){m.innerHTML='<div class="empty">Add a node to set up this server as a logger, router or import server.</div>';return;}
+  const c=n.config, svc=n.service, cls=SVC[svc.state]??'';
+  let role='';
+  if(n.role==='logger')role=`<div class="grid">
+    ${field('advertiseIp','Address callers reach (advertised)',c.advertiseIp,{type:'select',options:ipOpts(c.advertiseIp),help:'Put in SDP and Contact: routers, SBCs and CUCM send to it.'})}
+    ${field('sipIp','Listen on',c.sipIp,{type:'select',options:ipOpts(c.sipIp,true)})}
+    ${field('rtpIp','Receive audio on',c.rtpIp,{type:'select',options:ipOpts(c.rtpIp,true)})}
+    ${field('sipPort','SIP port',c.sipPort,{type:'number',ph:'console setting',help:'Blank: the console’s Settings → Recorder value.'})}
+    ${field('rtpPortMin','Audio ports from',c.rtpPortMin,{type:'number',ph:'console setting'})}
+    ${field('rtpPortMax','Audio ports to',c.rtpPortMax,{type:'number',ph:'console setting'})}
+    ${field('tcp','SIP over TCP',c.tcp===undefined?'':String(c.tcp),{type:'select',options:[{v:'',l:'console setting'},{v:'true',l:'on'},{v:'false',l:'off'}]})}
+    ${field('udp','SIP over UDP',c.udp===undefined?'':String(c.udp),{type:'select',options:[{v:'',l:'console setting'},{v:'true',l:'on'},{v:'false',l:'off'}]})}
+    ${field('maxSessions','Max concurrent calls',c.maxSessions,{type:'number',ph:'console setting',help:'Each call uses two audio ports: keep the port range at least four times this.'})}
+    ${field('rtpTimeoutSec','End a call after (s) without audio',c.rtpTimeoutSec,{type:'number',ph:'console setting (60)',help:'Closes calls whose BYE never arrived. 0 turns it off.'})}
+    ${field('maxCallSec','Maximum call length (s)',c.maxCallSec,{type:'number',ph:'console setting (off)'})}
+    ${field('allowedSbcAddresses','Extra allowed source addresses',c.allowedSbcAddresses,{ph:'blank: as set in the console',help:'IPv4 or CIDR, comma separated. Normally the console decides.'})}
+    ${field('spoolDir','Spool folder',c.spoolDir,{help:'Calls wait here until the console has archived them.'})}</div>
+    <h3 style="margin:16px 0 4px">Encryption</h3><div class="grid">
+    ${field('srtp','Encrypted audio (SRTP)',c.srtp||'',{type:'select',options:[{v:'',l:'allow (SRTP or plain RTP)'},{v:'require',l:'require: refuse unencrypted calls'}],help:'SDES keys in the SDP, as SBCs and CUCM send them.'})}
+    ${field('tlsPort','SIP over TLS port',c.tlsPort,{type:'number',ph:'off (e.g. 5061)',help:'Needs the certificate and key below.'})}
+    ${field('tlsCert','TLS certificate (PEM)',c.tlsCert,{ph:'full path to the .pem file'})}
+    ${field('tlsKey','TLS private key (PEM)',c.tlsKey,{ph:'full path to the .pem file'})}</div>`;
+  if(n.role==='router')role=`<div class="grid">
+    ${field('advertiseIp','Address SBCs and CUCM reach',c.advertiseIp,{type:'select',options:ipOpts(c.advertiseIp)})}
+    ${field('sipIp','Listen on',c.sipIp,{type:'select',options:ipOpts(c.sipIp,true)})}
+    ${field('sipPort','SIP port',c.sipPort,{type:'number',ph:'5060'})}</div>
+    <h3 style="margin:16px 0 4px">Encryption</h3><div class="grid">
+    ${field('tlsPort','SIP over TLS port',c.tlsPort,{type:'number',ph:'off (e.g. 5061)',help:'For SBCs and CUCM secure trunks.'})}
+    ${field('tlsCert','TLS certificate (PEM)',c.tlsCert)}
+    ${field('tlsKey','TLS private key (PEM)',c.tlsKey)}
+    ${field('loggerTlsPort','Reach loggers over TLS on port',c.loggerTlsPort,{type:'number',ph:'off: TCP',help:'The TLS port set on the loggers. All loggers must have TLS on.'})}
+    ${field('tlsCa','CA certificate (PEM)',c.tlsCa,{help:'Checks the certificates of loggers and sources. Blank: encrypted but not checked.'})}</div>`;
+  if(n.role==='console')role=`<h3 style="margin:4px 0 4px">Web address</h3><div class="grid">
+    ${field('host','Listen on',c.host,{type:'select',options:ipOpts(c.host,true),help:'Browsers, loggers, routers and import servers reach the console here.'})}
+    ${field('port','Port',c.port,{type:'number',ph:'3040'})}
+    ${field('tlsCert','HTTPS certificate (PEM)',c.tlsCert,{ph:'blank: plain HTTP',help:'Full path. With the key below, the console serves HTTPS.'})}
+    ${field('tlsKey','HTTPS private key (PEM)',c.tlsKey,{ph:'full path to the .pem file'})}</div>
+    <h3 style="margin:16px 0 4px">Database (PostgreSQL)</h3><div class="grid">
+    ${field('dbHost','Server',c.dbHost,{ph:'127.0.0.1 or db-server.example.net'})}
+    ${field('dbPort','Port',c.dbPort,{type:'number',ph:'5432'})}
+    ${field('dbName','Database',c.dbName,{ph:'siprec'})}
+    ${field('dbUser','User',c.dbUser,{ph:'siprec'})}
+    <div class="field"><label>Password</label><input id="dbPw" type="password" autocomplete="new-password" placeholder="${c.dbPasswordSet?'saved — type to replace':'database password'}"></div></div>
+    <p class="help" style="margin-top:6px">The database and its user must exist (an empty database is fine): the console creates and updates its tables when it starts.</p>
+    <h3 style="margin:16px 0 4px">Files</h3><div class="grid">
+    ${field('dataDir','Data folder',c.dataDir,{help:'Uploads being processed, exports and the replay cache. Recordings are archived to the archive store.'})}
+    ${field('ffmpegPath','ffmpeg',c.ffmpegPath,{ph:'blank: ffmpeg.exe next to this app'})}
+    ${field('extraConfig','Extra settings (JSON file)',c.extraConfig,{ph:'optional: archive stores and other settings',help:'Merged into the console settings, e.g. "archiveStores" and "archiveStore" for an S3 Object Lock store.'})}</div>
+    <div class="row" style="margin-top:12px"><button class="b" id="testDb">Test database</button></div><div id="testDbOut"></div>`;
+  if(n.role==='importer')role=`<div class="grid">
+    ${field('maxParallel','Integrations imported at once',c.maxParallel,{type:'number',ph:'2'})}
+    ${field('spoolDir','Spool folder',c.spoolDir,{help:'Imports wait here until the console has archived them.'})}
+    ${field('tmpDir','Work folder',c.tmpDir)}
+    ${field('ffmpegPath','ffmpeg',c.ffmpegPath)}
+    ${field('ffprobePath','ffprobe',c.ffprobePath)}</div>
+    <p class="help" style="margin-top:10px">Which platforms to import (Zoom, Genesys Cloud, Teams, Bloomberg) and their credentials are set in the console: open the integration and pick this server on its Import tab.</p>`;
+  if(n.role==='transcriber')role=`<div class="note warn">The Auden Transcription role is retired. Transcription is now done by Auden Oversight, which joins the console from its own Settings. Stop this service and remove the node.</div>`;
+  m.innerHTML=`
+  <div class="title"><h2>${esc(n.instance)}</h2><span class="badge">${ROLE[n.role]}</span><span class="badge ${cls}">service: ${esc(svc.state)}</span></div>
+  ${n.missing.length?`<div class="note warn">To finish: ${n.missing.map(x=>({consoleUrl:'console address',token:'console token',advertiseIp:'advertised address',dbHost:'database server',dbName:'database name',dbUser:'database user',modelPath:'whisper model'}[x]||x)).join(', ')}.</div>`:''}
+  ${n.role==='console'?'':`<div class="card"><h2>Console</h2><p class="help">The console this node reports to. Ask to join and an admin approves it in the console; the token is then collected here by itself. You can also paste a token from Integrations → Recorders.</p>
+    ${n.join?`<div class="note" id="joinNote">Waiting for approval in the console at <b>${esc(n.join.consoleUrl)}</b>. Give the admin this code: <b style="font-size:1.3em;letter-spacing:.08em">${esc(n.join.code)}</b><br><span class="muted" id="joinState">Checking…</span> <button class="b" id="joinCancel" style="margin-left:8px">Cancel request</button></div>`:''}
+    <div class="grid">${field('consoleUrl','Console address',c.consoleUrl,{ph:'https://recorder-console.example.net'})}
+      <div class="field"><label>Token</label><input id="tok" type="password" placeholder="${n.token.set?`saved (node ${esc(n.token.id)}, …${esc(n.token.hint)}) — paste to replace`:'paste rec_… token'}" autocomplete="off"></div></div>
+    <div class="row" style="margin-top:12px"><button class="b p" id="save1">Save</button>${n.join?'':`<button class="b" id="reg">${n.token.set?'Ask to join again…':'Ask to join'}</button>`}<button class="b" id="test">Test connection</button></div>
+    <div id="testOut"></div></div>`}
+  <div class="card"><h2>${ROLE[n.role]} settings</h2><p class="help">Saved settings apply when the service starts or restarts.</p>${role}
+    <div class="grid" style="margin-top:12px">${field('logLevel','Log detail',n.logLevel,{type:'select',options:['error','warn','info','debug'].map(v=>({v,l:v}))})}</div>
+    <div class="row" style="margin-top:12px"><button class="b p" id="save2">Save settings</button>${svc.state==='running'?'<button class="b" id="saveRestart">Save and restart service</button>':''}</div></div>
+  <div class="card"><h2>Windows service</h2><p class="help">Runs the node at start-up, restarts it if it stops, and stops it cleanly (calls in progress are closed and kept).</p>
+    <div class="row">${!svc.installed?'<button class="b p" data-svc="install">Install and start service</button>':`
+      ${svc.state!=='running'?'<button class="b p" data-svc="start">Start</button>':''}${svc.state==='running'?'<button class="b" data-svc="restart">Restart</button><button class="b" data-svc="stop">Stop</button>':''}
+      <button class="b d" data-svc="uninstall">Uninstall service</button>`}</div>
+    ${n.role!=='logger'?'':'<p class="help" style="margin:10px 0 0">Before patching this server, drain the logger in the console (Topology & maintenance) so it takes no new calls.</p>'}</div>
+  ${n.role==='importer'||n.role==='transcriber'?'':n.role==='console'?`<div class="card"><h2>Firewall</h2><p class="help">An inbound rule for the console's web port (${esc(c.port||3040)}): users' browsers, loggers, routers and import servers connect to it.</p>
+    <div class="row"><button class="b p" id="fwAny">Open the web port</button><button class="b d" id="fwClose">Remove rule</button></div><div id="fwOut" class="muted" style="margin-top:8px"></div></div>`:`<div class="card"><h2>Firewall</h2><p class="help">Inbound rules for this node's ports, limited to the addresses the console allows to call it (${n.role==='logger'?'its group’s SBCs, CUCM nodes and the routers':'the SBCs and CUCM nodes of every recording group'}).</p>
+    <div class="row"><button class="b p" id="fwOpen">Open ports for allowed callers</button><button class="b" id="fwAny">Open to any address (lab)</button><button class="b d" id="fwClose">Remove rules</button></div><div id="fwOut" class="muted" style="margin-top:8px"></div></div>`}
+  ${n.role==='router'?'':`<div class="card"><h2>Antivirus</h2><p class="help">${n.role==='console'?'Scanning the data folder while uploads are processed slows archiving. Exclude it from Microsoft Defender.':n.role==='transcriber'?'Scanning the work folder while whisper.cpp runs can slow transcription. Exclude it from Microsoft Defender.':'Scanning the spool while files are written can delay recordings. Exclude the spool folder from Microsoft Defender.'}</p><button class="b" id="def">Exclude ${n.role==='console'?'data folder':n.role==='transcriber'?'work folder':'spool'} from Defender</button></div>`}
+  <div class="card"><h2>Log</h2><p class="help">Last lines written by the service. <a href="#" id="openDir">Open the node's folder</a></p><pre class="log" id="log">…</pre></div>
+  <div class="card"><h2>Remove</h2><p class="help">Deletes this node's settings and spool from this server (uninstall the service first). Remove it from the console separately.</p><button class="b d" id="del">Remove node from this server</button></div>`;
+  const collect=()=>{const o={};m.querySelectorAll('[data-k]').forEach(e=>{if(e.dataset.k==='logLevel')return;let v=e.value;if(e.dataset.k==='tcp'||e.dataset.k==='udp')v=v===''?'':v==='true';o[e.dataset.k]=v;});const t=$('tok')?$('tok').value.trim():'';if(t)o.token=t;const pw=$('dbPw')?$('dbPw').value:'';if(pw)o.dbPassword=pw;return o;};
+  const save=async(restart)=>{try{await api('PUT',`/api/nodes/${n.instance}`,{config:collect(),logLevel:m.querySelector('[data-k=logLevel]').value});if(restart){await api('POST',`/api/nodes/${n.instance}/service/restart`);toast('Saved and restarted');}else toast('Saved');await load();}catch(e){toast(e.message,true);}};
+  if($('save1'))$('save1').onclick=()=>save();$('save2').onclick=()=>save();if($('saveRestart'))$('saveRestart').onclick=()=>save(true);
+  if($('test'))$('test').onclick=async()=>{const o=$('testOut');o.innerHTML='<div class="note">Checking…</div>';try{await api('PUT',`/api/nodes/${n.instance}`,{config:collect()});const r=await api('POST',`/api/nodes/${n.instance}/test`);
+    o.innerHTML=`<div class="note ${r.ok?'ok':'warn'}">${r.ok?'Connected.':'Connected, with problems:'} The console knows this node as <b>${esc(r.recorder.name)}</b> (${esc(r.recorder.role)}, ${esc(r.recorder.mode)}).${r.problems.map(p=>`<br>${esc(p)}`).join('')}</div>`;load(true);}catch(e){o.innerHTML=`<div class="note bad">${esc(e.message)}</div>`;}};
+  if($('testDb'))$('testDb').onclick=async()=>{const o=$('testDbOut');o.innerHTML='<div class="note">Checking…</div>';try{await api('PUT',`/api/nodes/${n.instance}`,{config:collect()});const r=await api('POST',`/api/nodes/${n.instance}/test`);
+    o.innerHTML=`<div class="note ${r.problems.length?'warn':'ok'}">Connected to PostgreSQL ${esc(r.version)}. ${r.applied?`${r.applied} database updates applied.`:'Empty database: the console sets it up when it starts.'}${r.problems.map(p=>`<br>${esc(p)}`).join('')}</div>`;load(true);}catch(e){o.innerHTML=`<div class="note bad">${esc(e.message)}</div>`;}};
+  if($('reg'))$('reg').onclick=async()=>{const addr=prompt('Console to join (IP address or host name):',n.config.consoleUrl||'');if(!addr)return;
+    toast('Finding the console…');try{await api('POST',`/api/nodes/${n.instance}/join`,{address:addr});toast('Request sent: approve it in the console');await load();}catch(e){toast(e.message,true);}};
+  if($('joinCancel'))$('joinCancel').onclick=async()=>{try{await api('DELETE',`/api/nodes/${n.instance}/join`);toast('Request cancelled');await load();}catch(e){toast(e.message,true);}};
+  if(n.join){const poll=async()=>{try{const r=await api('GET',`/api/nodes/${n.instance}/join`);const st=$('joinState');
+      if(r.status==='joined'){toast(`Approved: joined the console as ${r.recorder?r.recorder.name:n.instance}. Install and start the service next.`);await load();return;}
+      if(['rejected','cancelled','gone'].includes(r.status)||r.message){toast(`Join request ${r.status}${r.message?': '+r.message:''}`,true);await load();return;}
+      if(st)st.textContent=r.unreachable?'The console cannot be reached right now — still waiting.':'Waiting for an admin to approve…';}catch(e){const st=$('joinState');if(st)st.textContent=e.message;}};
+    poll();joinTimer=setInterval(poll,4000);}
+  m.querySelectorAll('[data-svc]').forEach(b=>b.onclick=async()=>{const a=b.dataset.svc;if(a==='uninstall'&&!confirm('Stop and uninstall the service? Recording or importing on this node stops.'))return;
+    m.querySelectorAll('[data-svc]').forEach(x=>x.disabled=true);toast(`${a}…`);try{await api('POST',`/api/nodes/${n.instance}/service/${a}`);toast(`Service: ${a} done`);}catch(e){toast(e.message,true);}await load();});
+  const fw=async(m2,body)=>{try{const r=await api(m2,`/api/nodes/${n.instance}/firewall`,body);$('fwOut').textContent=r.rules?`Rules: ${r.rules.join(', ')||'none'}${r.remote?` · callers: ${r.remote.length?r.remote.join(', '):'any address'}`:''}`:'Rules removed';}catch(e){toast(e.message,true);}};
+  if(n.role==='console'&&$('fwAny')){$('fwAny').onclick=()=>fw('POST',{anyAddress:true});$('fwClose').onclick=()=>fw('DELETE');
+    api('GET',`/api/nodes/${n.instance}/firewall`).then(r=>$('fwOut').textContent=r.rules.length?`Rules: ${r.rules.join(', ')}`:'No rules yet.').catch(()=>{});}
+  if($('fwOpen')){$('fwOpen').onclick=()=>fw('POST',{});$('fwAny').onclick=()=>confirm('Allow any address to reach these ports? Use only in a lab.')&&fw('POST',{anyAddress:true});$('fwClose').onclick=()=>fw('DELETE');
+    api('GET',`/api/nodes/${n.instance}/firewall`).then(r=>$('fwOut').textContent=r.rules.length?`Rules: ${r.rules.join(', ')}`:'No rules yet.').catch(()=>{});}
+  if($('def'))$('def').onclick=async()=>{try{const r=await api('POST',`/api/nodes/${n.instance}/defender`);toast(`Excluded ${r.dir}`);}catch(e){toast(e.message,true);}};
+  $('openDir').onclick=(e)=>{e.preventDefault();api('POST',`/api/nodes/${n.instance}/open`);};
+  $('del').onclick=async()=>{if(!confirm(`Remove ${n.instance} and its spool from this server?`))return;try{await api('DELETE',`/api/nodes/${n.instance}`);sel=null;await load();}catch(e){toast(e.message,true);}};
+  const logs=async()=>{try{const r=await api('GET',`/api/nodes/${n.instance}/logs`);const el=$('log');if(!el)return;const atEnd=el.scrollTop+el.clientHeight>=el.scrollHeight-10;
+    el.textContent=r.lines.length?r.lines.map(fmt).join('\n'):'No log yet (the service writes it).';if(atEnd)el.scrollTop=el.scrollHeight;}catch{}};
+  logs();logTimer=setInterval(logs,4000);
+}
+function fmt(l){try{const j=JSON.parse(l);const{level,time,msg,pid,hostname,v,...rest}=j;const lv={10:'TRACE',20:'DEBUG',30:'INFO ',40:'WARN ',50:'ERROR',60:'FATAL'}[level]||level;
+  const extra=Object.keys(rest).length?' '+Object.entries(rest).map(([k,x])=>`${k}=${typeof x==='object'?JSON.stringify(x):x}`).join(' '):'';return `${new Date(time).toISOString().replace('T',' ').slice(0,19)} ${lv} ${msg||''}${extra}`;}catch{return l;}}
+
+$('add').onclick=()=>{$('aName').value='';$('aUrl').value=(S.nodes.find(n=>n.config.consoleUrl)?.config.consoleUrl||'').replace(/^https?:\/\//,'');pickRole('logger');$('dAdd').showModal();};
+function pickRole(r){addRole=r;document.querySelectorAll('#roles button').forEach(b=>b.classList.toggle('sel',b.dataset.role===r));$('aUrlRow').hidden=r==='console';$('aGo').textContent=r==='console'?'Add console server':'Add node and ask to join';}
+document.querySelectorAll('#roles button').forEach(b=>b.onclick=()=>pickRole(b.dataset.role));
+$('aGo').onclick=async()=>{const g=$('aGo');g.disabled=true;toast('Finding the console…');try{const n=await api('POST','/api/nodes',{instance:$('aName').value,role:addRole,address:addRole==='console'?'':$('aUrl').value});$('dAdd').close();sel=n.instance;
+  toast(n.join?`Request sent. Code ${n.join.code}: approve it in the console.`:'Node added');await load();}catch(e){toast(e.message,true);}g.disabled=false;};
+setInterval(()=>api('POST','/api/ping').catch(()=>{}),5000);api('POST','/api/ping');
+load().catch(e=>toast(e.message,true));
+</script>
+</body>
+</html>

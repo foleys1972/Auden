@@ -1,0 +1,130 @@
+# SIPREC stack: drachtio (SIP) + rtpengine (media/recording).
+#
+# Infra only (run Node on the host with config/default.json pointing at 127.0.0.1):
+#   docker compose up -d
+#
+# Full stack including this app in Docker (uses config/docker.local.json for service hostnames).
+# The SIPREC Node process runs in the `siprec` container — mount rtpengine volumes there (see siprec.volumes)
+# so PCAP listing/ingest can read the same files as rtpengine.
+#
+# Volumes: ./data/rtpengine-recordings -> /recordings in rtpengine + siprec (host-visible PCAPs/metadata under pcaps/).
+#   rtpengine-tmp -> /tmp in rtpengine, /rtpengine-tmp in siprec (often extra pcaps/metadata here).
+#
+# Windows host Node (run.bat): SIPREC_RTPENGINE_RECORDING_DIRS points at .\data\rtpengine-recordings\pcaps so ingest works.
+# rtpengine-tmp remains a named volume (WSL path): docker volume inspect siprec_rtpengine-tmp for Mountpoint.
+# SIPRec config stays /recordings and /rtpengine-tmp/* inside the container. SIPBridge is a separate stack and
+# does not use these paths unless you configure it to read the same host folders.
+# If PCAPs show up only under the rtpengine-tmp volume, point the app at /rtpengine-tmp/pcaps (default in
+# config/docker.local.json). If you used the folder picker and saved only /recordings paths, clear or re-save
+# with /rtpengine-tmp/pcaps so ingest watches the volume that actually has files.
+#
+# Default `docker compose up -d --build` starts siprec with these mounts. Infra-only: `docker compose up -d postgres drachtio rtpengine`.
+#
+# Ports: SIP 5065 (TCP/UDP), drachtio admin 9022 (TCP), rtpengine ng 22222 (UDP),
+#        RTP 40000-40099 (UDP; was 30000-30100 — change in .env if these collide too), Postgres 5433, web 3030.
+#        5433 avoids clashing with a local PostgreSQL install on 5432.
+# Set DATABASE_URL for the app when using Compose (see siprec service).
+#
+# LAN IP (phones must reach this host on published SIP/RTP ports): create a .env next to this file:
+#   LAN_IP=192.168.1.10
+# Defaults to 192.168.1.10 if unset. rtpengine uses --interface bind!advertised (container IP first, LAN in SDP).
+# SIPBridge: set SIP_ADVERTISE_ADDR to the same LAN_IP (see SIPBridge config).
+#
+# init: true — Docker's tiny init reaps zombies (helps on Docker Desktop when rtpengine/drachtio children
+# become zombies and "cannot stop container" blocks recreate). If a container is already stuck: Docker Desktop
+# Restart, or `wsl --shutdown` then retry; last resort `docker rm -f` after restart.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: siprec-postgres
+    init: true
+    environment:
+      POSTGRES_USER: siprec
+      POSTGRES_PASSWORD: siprec
+      POSTGRES_DB: siprec
+    ports:
+      - "5433:5432/tcp"
+    volumes:
+      - siprec_pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+    # First-time volume init on Windows/Docker Desktop can exceed 25s; avoid false "unhealthy" before siprec starts.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U siprec -d siprec"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 60s
+
+  drachtio:
+    image: drachtio/drachtio-server:latest
+    container_name: siprec-drachtio
+    init: true
+    # Stable default: no --external-ip here (some image versions exit if the flag is wrong → nothing on 9022).
+    # To advertise a LAN IP in Contact, add a compose override or DRACHTIO_OPTS per drachtio docs for your tag.
+    # debug: verbose SIP + Sofia stack (use info in production)
+    command: drachtio --contact "sip:*:5065;transport=udp" --loglevel debug
+    ports:
+      - "5065:5065/tcp"
+      - "5065:5065/udp"
+      - "9022:9022/tcp"
+    restart: unless-stopped
+
+  # Built from ./RTPEngine (includes IPv4 header checksum on synthetic PCAPs so Wireshark/ffmpeg see valid IP/UDP/RTP).
+  rtpengine:
+    build:
+      context: ./RTPEngine
+      dockerfile: Dockerfile
+    image: siprec-rtpengine:local
+    pull_policy: never
+    container_name: siprec-rtpengine
+    init: true
+    environment:
+      LAN_IP: ${LAN_IP:-192.168.1.10}
+    # listen-ng must be 0.0.0.0 (not 127.0.0.1) or Docker-published UDP 22222 never reaches the daemon.
+    # PCAP recordings must land in a volume shared with the app (see siprec service) when using ingest.
+    # log-level 7 = debug (RTP/stats; use 5 in production)
+    # --interface public/bind!advertised: RTP binds container eth0; SDP shows LAN_IP for phones/NAT.
+    volumes:
+      - ./scripts/rtpengine-entry.sh:/rtpengine-entry.sh:ro
+      - rtpengine-tmp:/tmp
+      # Host-visible folder so Windows Node (run.bat) can scan ./data/rtpengine-recordings/pcaps without docker cp.
+      - ./data/rtpengine-recordings:/recordings
+    # Bypass image /entrypoint.sh (MY_IP/sed on rtpengine.conf can fail under set -e before our script runs).
+    entrypoint: ["/bin/sh", "/rtpengine-entry.sh"]
+    ports:
+      - "22222:22222/udp"
+      - "40000-40099:40000-40099/udp"
+    restart: unless-stopped
+
+  siprec:
+    build: .
+    container_name: siprec-app
+    init: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+      drachtio:
+        condition: service_started
+      rtpengine:
+        condition: service_started
+    environment:
+      DATABASE_URL: postgresql://siprec:siprec@postgres:5432/siprec
+      # trace: LOG_LEVEL=trace, SIPREC_LOG_MEDIA=1 logs full SDP per leg (verbose)
+      LOG_LEVEL: debug
+      SIPREC_LOG_MEDIA: "0"
+      # Fallback rewrite of c=/o= lines in combined 200 OK SDP (same as LAN_IP)
+      SIPREC_SDP_ADVERTISE_IP: ${LAN_IP:-192.168.1.10}
+    ports:
+      - "3030:3030/tcp"
+    volumes:
+      - ./config/default.json:/app/config/default.json:ro
+      - ./config/docker.local.json:/app/config/local.json
+      # Same volumes as rtpengine so PCAP listing + ingest see files (./data/rtpengine-recordings = --recording-dir; rtpengine-tmp = rtpengine /tmp)
+      - ./data/rtpengine-recordings:/recordings
+      - rtpengine-tmp:/rtpengine-tmp
+    restart: unless-stopped
+
+volumes:
+  rtpengine-tmp:
+  siprec_pgdata:

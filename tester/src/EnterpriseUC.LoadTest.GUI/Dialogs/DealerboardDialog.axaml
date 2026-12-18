@@ -1,0 +1,109 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:EnterpriseUC.LoadTest.GUI.ViewModels"
+        xmlns:converters="clr-namespace:EnterpriseUC.LoadTest.GUI.Converters"
+        x:Class="EnterpriseUC.LoadTest.GUI.Dialogs.DealerboardDialog"
+        x:DataType="vm:DealerboardViewModel"
+        Title="Dealerboard - Test Lines"
+        Width="1000"
+        Height="700"
+        WindowStartupLocation="CenterOwner"
+        Background="#1E293B">
+    <Window.Resources>
+        <converters:BooleanToColorConverter x:Key="BooleanToColorConverter"/>
+    </Window.Resources>
+    
+    <Grid Margin="16" RowDefinitions="Auto,*,Auto">
+        <!-- Header -->
+        <Border Grid.Row="0" Background="#0F172A" CornerRadius="8" Padding="16,12" Margin="0,0,0,12">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="Dealerboard Test Panel" FontSize="18" FontWeight="Bold" Foreground="White"/>
+                    <TextBlock Text="{Binding SelectedLinesCount, StringFormat='{}{0} line(s) selected'}" 
+                               FontSize="12" Foreground="#94A3B8" Margin="0,4,0,0"/>
+                </StackPanel>
+                <Button Grid.Column="1" Content="Close" Click="OnCloseClick" 
+                        Background="Transparent" Foreground="White" BorderThickness="0" Padding="12,6"/>
+            </Grid>
+        </Border>
+        
+        <!-- Dealerboard Grid -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
+            <ItemsControl ItemsSource="{Binding LineButtons}" Margin="0,0,0,12">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel Orientation="Horizontal"/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Background="#0F172A" BorderBrush="#334155" BorderThickness="2" 
+                                CornerRadius="8" Padding="12" MinWidth="180" MinHeight="120"
+                                Margin="0,0,12,12"
+                                Classes="line-button">
+                            <StackPanel Spacing="8">
+                                <!-- Line Label -->
+                                <TextBlock Text="{Binding LineLabel}" FontSize="14" FontWeight="SemiBold" 
+                                           Foreground="White" HorizontalAlignment="Center"/>
+                                
+                                <!-- Status Indicator -->
+                                <Border Background="{Binding StatusColor}" CornerRadius="12" Padding="6,3" 
+                                        HorizontalAlignment="Center" Opacity="0.8">
+                                    <TextBlock Text="{Binding StatusText}" FontSize="12" FontWeight="SemiBold" 
+                                               Foreground="White" HorizontalAlignment="Center"/>
+                                </Border>
+                                
+                                <!-- Ringing Animation -->
+                                <Border Background="#F59E0B" CornerRadius="4" 
+                                        Height="4" Margin="0,4,0,0" IsVisible="{Binding IsRinging}">
+                                </Border>
+                                
+                                <!-- Action Buttons -->
+                                <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center" Margin="0,4,0,0">
+                                    <Button Content="Ring" 
+                                            Click="OnLineRingClick" Tag="{Binding}"
+                                            Background="#10B981" Foreground="White" BorderThickness="0"
+                                            IsEnabled="{Binding CanRing}"
+                                            ToolTip.Tip="Ring/Signal"/>
+                                    <Button Content="Monitor"
+                                            Click="OnLineMonitorClick" Tag="{Binding}"
+                                            Background="{Binding IsMonitored, Converter={StaticResource BooleanToColorConverter}}"
+                                            Foreground="White" BorderThickness="0"
+                                            ToolTip.Tip="Monitor on Speaker"/>
+                                    <Button Content="End"
+                                            Click="OnLineEndCallClick" Tag="{Binding}"
+                                            Background="#DC2626" Foreground="White" BorderThickness="0"
+                                            IsEnabled="{Binding CanEndCall}"
+                                            ToolTip.Tip="End Call"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+        
+        <!-- Control Panel -->
+        <Border Grid.Row="2" Background="#0F172A" CornerRadius="8" Padding="16,12" Margin="0,12,0,0">
+            <Grid ColumnDefinitions="*,Auto,Auto">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                    <TextBlock Text="Global Controls:" FontSize="12" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center"/>
+                </StackPanel>
+                
+                <!-- Green Signal/Ring Button -->
+                <Button Grid.Column="1" Content="Signal/Ring All" Width="140" Height="40" 
+                        Click="OnSignalAllClick" Margin="0,0,12,0"
+                        Background="#10B981" Foreground="White" FontSize="12" FontWeight="SemiBold"
+                        BorderThickness="0" CornerRadius="6"
+                        ToolTip.Tip="Ring all lines with comfort tone"/>
+                
+                <!-- Red End All Button -->
+                <Button Grid.Column="2" Content="End All Calls" Width="140" Height="40"
+                        Click="OnEndAllCallsClick"
+                        Background="#DC2626" Foreground="White" FontSize="12" FontWeight="SemiBold"
+                        BorderThickness="0" CornerRadius="6"
+                        ToolTip.Tip="End all active calls"/>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

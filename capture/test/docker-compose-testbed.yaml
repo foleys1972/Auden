@@ -1,0 +1,70 @@
+version: '2'
+
+networks:
+  siprec:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.32.0.0/16
+
+services:
+  drachtio:
+    image: drachtio/drachtio-server:latest
+    command: drachtio --contact "sip:*;transport=udp" --loglevel debug
+    container_name: drachtio
+    ports:
+      - "9023:9022/tcp"
+    networks:
+      siprec:
+        ipv4_address: 172.32.0.2
+
+  rtpengine:
+    build:
+      context: ../RTPEngine
+      dockerfile: Dockerfile
+    image: siprec-rtpengine:local
+    command: rtpengine --port-min 30000 --port-max 30100 --log-level 7
+    container_name: rtpengine
+    ports:
+      - "33333:22222/udp"
+    volumes:
+      - ./tmp/rtpengine:/tmp/rtp1
+    networks:
+      siprec:
+        ipv4_address: 172.32.0.3
+
+  freeswitch:
+    image: davehorton/freeswitch-hairpin:latest
+    command: freeswitch
+    container_name: freeswitch
+    volumes:
+      - ./tmp/log:/usr/local/freeswitch/log
+      - ./tmp/recordings:/usr/local/freeswitch/recordings
+    networks:
+      siprec:
+        ipv4_address: 172.32.0.4
+
+  redis:
+    image: redis
+    container_name: redis
+    ports:
+      - "9379:6379/tcp"
+    networks:
+      siprec:
+        ipv4_address: 172.32.0.5
+
+  rtpengine2:
+    build:
+      context: ../RTPEngine
+      dockerfile: Dockerfile
+    image: siprec-rtpengine:local
+    command: rtpengine --port-min 30000 --port-max 30100 --log-level 7
+    container_name: rtpengine2
+    ports:
+      - "44444:22222/udp"
+    volumes:
+      - ./tmp/rtpengine:/tmp/rtp2
+    networks:
+      siprec:
+        ipv4_address: 172.32.0.6
+

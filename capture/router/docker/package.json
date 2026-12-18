@@ -1,0 +1,8 @@
+{
+  "name": "siprec-router-container",
+  "private": true,
+  "description": "Dependencies of the Recording Router (router/index.js) for its container image; versions pinned to the repo's package-lock.json",
+  "dependencies": {
+    "pino": "4.17.6"
+  }
+}

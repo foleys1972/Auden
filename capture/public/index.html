@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SIPREC — recordings &amp; admin</title>
+  <link rel="stylesheet" href="/app.css" />
+</head>
+<body>
+  <div id="login-page" class="login-page">
+    <div class="login-card">
+      <h1>SIPREC recorder</h1>
+      <p class="sub">Sign in with your account (default bootstrap: <code>admin@local</code>)</p>
+      <div id="login-banner" class="banner err hidden"></div>
+      <form id="login-form">
+        <label>Email</label>
+        <input id="login-email" type="email" autocomplete="username" required />
+        <label>Password</label>
+        <input id="login-password" type="password" autocomplete="current-password" required />
+        <button type="submit" class="btn primary">Sign in</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="app-shell" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <strong>SIPREC</strong>
+        <span id="user-email"></span>
+        <span id="user-role"></span>
+      </div>
+      <button type="button" class="nav-btn active" id="nav-recordings">Recordings</button>
+      <button type="button" class="nav-btn" id="nav-health">Health</button>
+      <button type="button" class="nav-btn" id="nav-pcap">PCAP &amp; ingest</button>
+      <button type="button" class="nav-btn hidden" id="nav-orgs">Organizations</button>
+      <button type="button" class="nav-btn hidden" id="nav-users">Users</button>
+      <button type="button" class="nav-btn hidden" id="nav-settings">SIP settings</button>
+      <div class="sidebar-footer">
+        <button type="button" class="btn small" id="btn-logout">Sign out</button>
+      </div>
+    </aside>
+    <main class="main">
+      <section id="view-recordings" class="view hidden">
+        <h2>Recordings</h2>
+        <p class="hint">Search, play (WAV/MP3/OGG), download (auditor+), legal hold (org admin+). PCAP files may not play in the browser.</p>
+        <div id="rec-banner" class="banner err hidden"></div>
+        <div class="toolbar">
+          <label>Search <input id="filter-q" type="search" placeholder="Call-ID, file, notes…" /></label>
+          <label>Org <select id="filter-org"><option value="">All orgs</option></select></label>
+          <label>From <input id="filter-from" type="datetime-local" /></label>
+          <label>To <input id="filter-to" type="datetime-local" /></label>
+          <button type="button" class="btn primary" id="btn-search">Search</button>
+        </div>
+        <div class="table-wrap">
+          <table class="data">
+            <thead>
+              <tr>
+                <th>File</th>
+                <th>Organization</th>
+                <th>Call-ID</th>
+                <th>Created</th>
+                <th>Hold</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="rec-table-body"></tbody>
+          </table>
+        </div>
+        <div class="pager">
+          <button type="button" class="btn small" id="btn-prev">Previous</button>
+          <button type="button" class="btn small" id="btn-next">Next</button>
+          <span id="pager-info"></span>
+        </div>
+        <div id="player-wrap" class="player-panel hidden">
+          <strong>Playback</strong>
+          <audio id="player-audio" controls></audio>
+        </div>
+      </section>
+
+      <section id="view-orgs" class="view hidden">
+        <h2>Organizations</h2>
+        <p class="hint">Retention applies to new recordings; existing rows keep their <code>retention_until</code> until recomputed.</p>
+        <div id="org-banner" class="banner err hidden"></div>
+        <div class="card">
+          <h3>Directory</h3>
+          <ul id="org-list" class="org-tree"></ul>
+        </div>
+        <div id="org-create-wrap" class="card">
+          <h3>Add organization</h3>
+          <form id="org-form" class="form-grid">
+            <label>Name <input id="new-org-name" type="text" required /></label>
+            <label>Parent org <select id="new-org-parent"><option value="">(root)</option></select></label>
+            <label>Retention (days) <input id="new-org-retention" type="number" min="1" value="90" /></label>
+            <button type="submit" class="btn primary">Create</button>
+          </form>
+        </div>
+      </section>
+
+      <section id="view-users" class="view hidden">
+        <h2>Users</h2>
+        <div id="users-banner" class="banner err hidden"></div>
+        <div class="table-wrap">
+          <table class="data">
+            <thead>
+              <tr>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Organization</th>
+              </tr>
+            </thead>
+            <tbody id="users-table-body"></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h3>Create user</h3>
+          <form id="user-form" class="form-grid">
+            <label>Email <input id="new-user-email" type="email" required /></label>
+            <label>Password <input id="new-user-password" type="password" autocomplete="new-password" required /></label>
+            <label>Role
+              <select id="new-user-role">
+                <option value="viewer">viewer</option>
+                <option value="auditor">auditor</option>
+                <option value="org_admin">org_admin</option>
+                <option value="super_admin">super_admin</option>
+              </select>
+            </label>
+            <label>Organization <select id="new-user-org" required></select></label>
+            <button type="submit" class="btn primary">Create user</button>
+          </form>
+        </div>
+      </section>
+
+      <section id="view-pcap" class="view hidden">
+        <h2>RTP PCAP spool &amp; conversion</h2>
+        <p class="hint">
+          Lists PCAPs under <code>recordings.rtpengineRecordingDirs</code> (or <code>rtpengineRecordingDir</code>).
+          In Docker, mount the same volumes rtpengine uses (e.g. <code>siprec-recordings</code> → <code>/recordings</code>, <code>rtpengine-tmp</code> → <code>/rtpengine-tmp</code> for PCAPs in rtpengine’s <code>/tmp</code>).
+          The activity log shows ingest steps (ffmpeg stderr tail, DB row).
+        </p>
+        <div id="pcap-banner" class="banner err hidden"></div>
+        <div class="toolbar">
+          <button type="button" class="btn primary" id="btn-pcap-refresh">Refresh</button>
+          <label class="inline"><input type="checkbox" id="pcap-auto" checked /> Auto every 5s</label>
+          <span id="pcap-watch-line" class="muted"></span>
+          <span id="pcap-dir-line" class="muted mono"></span>
+        </div>
+        <div class="card" id="pcap-dirs-card">
+          <h3>Folders to monitor (Docker volumes)</h3>
+          <p class="hint">
+            Mount roots must appear in <code>recordings.rtpengineRecordingDirs</code>. Choose the folder that contains <strong>.pcap</strong> files and the folder that contains
+            <strong>rtpengine-meta-&lt;stem&gt;.txt</strong> sidecars (stem matches the PCAP basename without extension). Saved to <code>data/recording-dirs-override.json</code>.
+          </p>
+          <div id="pcap-dirs-summary" class="muted mono small pcap-dirs-summary-block"></div>
+          <div class="folder-pick-grid">
+            <div class="folder-pick">
+              <h4>PCAP folder</h4>
+              <p class="hint small-hint">Watch and ingest <code>*.pcap</code> / <code>*.pcapng</code> here.</p>
+              <ul id="pcap-dirs-selected" class="dir-chips"></ul>
+              <button type="button" class="btn" id="btn-pcap-browse-pcap">Browse for PCAP folder…</button>
+            </div>
+            <div class="folder-pick">
+              <h4>Metadata folder</h4>
+              <p class="hint small-hint">Files named <code>rtpengine-meta-&lt;pcap-stem&gt;.txt</code> (same stem as the PCAP file).</p>
+              <ul id="pcap-meta-dirs-selected" class="dir-chips"></ul>
+              <button type="button" class="btn" id="btn-pcap-browse-metadata">Browse for metadata folder…</button>
+            </div>
+          </div>
+          <div class="toolbar row pcap-dirs-actions">
+            <button type="button" class="btn" id="btn-pcap-dirs-defaults">Use config defaults</button>
+            <button type="button" class="btn primary" id="btn-pcap-dirs-save">Save both</button>
+          </div>
+          <p id="pcap-dirs-canedit" class="hint hidden"></p>
+        </div>
+        <div id="pcap-browse-modal" class="modal hidden" aria-hidden="true">
+          <div class="modal-backdrop" id="pcap-browse-backdrop"></div>
+          <div class="modal-panel" role="dialog" aria-labelledby="pcap-browse-title">
+            <div class="modal-head">
+              <h3 id="pcap-browse-title">Pick folder</h3>
+              <button type="button" class="btn small" id="btn-pcap-browse-close">Close</button>
+            </div>
+            <p class="hint small-hint browse-explorer-hint">Click a folder row or the path below to open. Breadcrumbs jump up. <strong>Up one level</strong> goes to the parent.</p>
+            <nav class="browse-breadcrumbs mono small" id="pcap-browse-breadcrumbs" aria-label="Path"></nav>
+            <div id="pcap-browse-notice" class="banner info browse-notice hidden"></div>
+            <div id="pcap-browse-error" class="banner err hidden"></div>
+            <ul id="pcap-browse-list" class="browse-list"></ul>
+            <div class="modal-actions">
+              <button type="button" class="btn" id="btn-pcap-browse-up" title="Go to parent folder">Up one level</button>
+              <button type="button" class="btn primary" id="btn-pcap-browse-add-current">Add current folder</button>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>PCAP files on disk</h3>
+          <p class="hint" id="pcap-spool-hint"></p>
+          <div class="table-wrap">
+            <table class="data">
+              <thead>
+                <tr>
+                  <th>Directory</th>
+                  <th>File</th>
+                  <th>Size</th>
+                  <th>Modified</th>
+                </tr>
+              </thead>
+              <tbody id="pcap-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Ingest &amp; folder-watch activity</h3>
+          <p class="hint small-hint">
+            <strong>This panel</strong> shows the last steps from <em>this</em> Node process (watch start, PCAP ingest, ffmpeg). Use <strong>Refresh</strong> or <strong>Auto every 5s</strong>.
+            For the full stream (including startup), run <code class="mono">docker compose logs siprec -f</code> on the host.
+          </p>
+          <pre id="pcap-events" class="health-log pcap-activity-log"></pre>
+        </div>
+      </section>
+
+      <section id="view-health" class="view hidden">
+        <h2>Stack health</h2>
+        <p class="hint">SIPREC recorder probes (config) and optional SIP Bridge merge. Set <code>SIPBRIDGE_DASHBOARD_URL</code> on the Node process to pull Bridge checks into this view.</p>
+        <div id="health-banner" class="banner err hidden"></div>
+        <div class="toolbar">
+          <button type="button" class="btn primary" id="btn-health-refresh">Refresh</button>
+          <label class="inline"><input type="checkbox" id="health-auto" checked /> Auto every 15s</label>
+          <span id="health-meta" class="muted"></span>
+        </div>
+        <div class="card">
+          <h3>SIPREC (this stack)</h3>
+          <div class="table-wrap">
+            <table class="data">
+              <thead>
+                <tr>
+                  <th>Service</th>
+                  <th>Status</th>
+                  <th>Detail</th>
+                  <th>Latency</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="health-local-body"></tbody>
+            </table>
+          </div>
+        </div>
+        <div id="health-bridge-card" class="card hidden">
+          <h3>SIP Bridge (merged)</h3>
+          <p class="hint" id="health-bridge-hint"></p>
+          <div class="table-wrap">
+            <table class="data">
+              <thead>
+                <tr>
+                  <th>Service</th>
+                  <th>Status</th>
+                  <th>Detail</th>
+                  <th>Latency</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="health-bridge-body"></tbody>
+            </table>
+          </div>
+        </div>
+        <div id="health-detail-modal" class="modal hidden" aria-hidden="true">
+          <div class="modal-backdrop" id="health-detail-backdrop"></div>
+          <div class="modal-panel modal-panel-wide" role="dialog" aria-labelledby="health-detail-title">
+            <div class="modal-head">
+              <h3 id="health-detail-title">Service details</h3>
+              <button type="button" class="btn small" id="btn-health-detail-close">Close</button>
+            </div>
+            <p class="hint small-hint">Full JSON for this health row (all fields from the API).</p>
+            <pre id="health-detail-pre" class="health-detail-json"></pre>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Activity log</h3>
+          <pre id="health-log" class="health-log"></pre>
+        </div>
+      </section>
+
+      <section id="view-settings" class="view hidden">
+        <h2>SIP &amp; recorder settings</h2>
+        <p class="hint">Super admin only. Saves to <code>config/local.json</code>; restart the Node process to apply.</p>
+        <div id="settings-banner" class="banner hidden"></div>
+        <form id="settings-form">
+          <div class="card">
+            <h3>Web admin</h3>
+            <div class="form-grid">
+              <label>Listen host <input id="cfg-admin-host" type="text" required /></label>
+              <label>Listen port <input id="cfg-admin-port" type="number" required /></label>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Drachtio</h3>
+            <div class="form-grid">
+              <label>Host <input id="cfg-drachtio-host" type="text" required /></label>
+              <label>Port <input id="cfg-drachtio-port" type="number" required /></label>
+              <label>Secret <input id="cfg-drachtio-secret" type="password" autocomplete="current-password" required /></label>
+            </div>
+          </div>
+          <div class="card">
+            <h3>rtpengine</h3>
+            <div class="form-grid">
+              <label>ng host <input id="cfg-rtpe-host" type="text" required /></label>
+              <label>ng port <input id="cfg-rtpe-port" type="number" required /></label>
+              <label>Local UDP port <input id="cfg-rtpe-local" type="number" required /></label>
+            </div>
+          </div>
+          <button type="submit" class="btn primary">Save configuration</button>
+        </form>
+      </section>
+    </main>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>

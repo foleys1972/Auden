@@ -1,0 +1,125 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:EnterpriseUC.LoadTest.GUI.ViewModels"
+        x:Class="EnterpriseUC.LoadTest.GUI.Dialogs.TestScheduleDialog"
+        x:DataType="vm:TestScheduleDialogViewModel"
+        Title="Test Schedule"
+        Width="700"
+        Height="600"
+        WindowStartupLocation="CenterOwner"
+        CanResize="false">
+    <Window.DataContext>
+        <vm:TestScheduleDialogViewModel />
+    </Window.DataContext>
+    
+    <Grid Margin="20" RowDefinitions="Auto,*,Auto">
+        <StackPanel Grid.Row="0" Spacing="12" Margin="0,0,0,16">
+            <TextBlock Text="Schedule Test Execution" FontSize="18" FontWeight="Bold"/>
+            <TextBlock Text="Configure when and how often to run this test automatically" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+        </StackPanel>
+        
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="16">
+                <!-- Schedule Name -->
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Schedule Name" Classes="label"/>
+                    <TextBox Text="{Binding ScheduleName}" Watermark="Enter schedule name"/>
+                </StackPanel>
+                
+                <!-- Schedule Type -->
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Schedule Type" Classes="label"/>
+                    <ComboBox SelectedItem="{Binding ScheduleType}">
+                        <ComboBoxItem Content="One Time"/>
+                        <ComboBoxItem Content="Recurring"/>
+                        <ComboBoxItem Content="Immediate"/>
+                    </ComboBox>
+                </StackPanel>
+                
+                <!-- One-Time Schedule -->
+                <StackPanel Spacing="4" IsVisible="{Binding IsOneTimeSchedule}">
+                    <TextBlock Text="Execute At" Classes="label"/>
+                    <DatePicker SelectedDate="{Binding ExecuteAtDate}"/>
+                    <Grid ColumnDefinitions="*,*">
+                        <StackPanel Spacing="4" Grid.Column="0" Margin="0,0,6,0">
+                            <TextBlock Text="Hour" Classes="label"/>
+                            <NumericUpDown Value="{Binding ExecuteAtHour}" Minimum="0" Maximum="23" Width="80"/>
+                        </StackPanel>
+                        <StackPanel Spacing="4" Grid.Column="1" Margin="6,0,0,0">
+                            <TextBlock Text="Minute" Classes="label"/>
+                            <NumericUpDown Value="{Binding ExecuteAtMinute}" Minimum="0" Maximum="59" Width="80"/>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+                
+                <!-- Recurring Schedule -->
+                <Expander Header="Recurrence Pattern" IsExpanded="True" IsVisible="{Binding IsRecurringSchedule}">
+                    <StackPanel Spacing="12" Margin="16">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Recurrence Type" Classes="label"/>
+                            <ComboBox SelectedItem="{Binding RecurrenceType}">
+                                <ComboBoxItem Content="Minutes"/>
+                                <ComboBoxItem Content="Hours"/>
+                                <ComboBoxItem Content="Daily"/>
+                                <ComboBoxItem Content="Weekly"/>
+                                <ComboBoxItem Content="Monthly"/>
+                            </ComboBox>
+                        </StackPanel>
+                        
+                        <StackPanel Spacing="4" IsVisible="{Binding ShowInterval}">
+                            <TextBlock Text="Interval" Classes="label"/>
+                            <NumericUpDown Value="{Binding Interval}" Minimum="1" Maximum="1000"/>
+                        </StackPanel>
+                        
+                        <StackPanel Spacing="4" IsVisible="{Binding ShowTimeOfDay}">
+                            <TextBlock Text="Time of Day" Classes="label"/>
+                            <Grid ColumnDefinitions="*,*">
+                                <StackPanel Spacing="4" Grid.Column="0" Margin="0,0,6,0">
+                                    <TextBlock Text="Hour" Classes="label"/>
+                                    <NumericUpDown Value="{Binding TimeOfDayHour}" Minimum="0" Maximum="23" Width="80"/>
+                                </StackPanel>
+                                <StackPanel Spacing="4" Grid.Column="1" Margin="6,0,0,0">
+                                    <TextBlock Text="Minute" Classes="label"/>
+                                    <NumericUpDown Value="{Binding TimeOfDayMinute}" Minimum="0" Maximum="59" Width="80"/>
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                        
+                        <StackPanel Spacing="4" IsVisible="{Binding ShowDaysOfWeek}">
+                            <TextBlock Text="Days of Week" Classes="label"/>
+                            <CheckBox Content="Monday" IsChecked="{Binding Monday}"/>
+                            <CheckBox Content="Tuesday" IsChecked="{Binding Tuesday}"/>
+                            <CheckBox Content="Wednesday" IsChecked="{Binding Wednesday}"/>
+                            <CheckBox Content="Thursday" IsChecked="{Binding Thursday}"/>
+                            <CheckBox Content="Friday" IsChecked="{Binding Friday}"/>
+                            <CheckBox Content="Saturday" IsChecked="{Binding Saturday}"/>
+                            <CheckBox Content="Sunday" IsChecked="{Binding Sunday}"/>
+                        </StackPanel>
+                        
+                        <StackPanel Spacing="4" IsVisible="{Binding ShowDayOfMonth}">
+                            <TextBlock Text="Day of Month" Classes="label"/>
+                            <NumericUpDown Value="{Binding DayOfMonth}" Minimum="1" Maximum="31"/>
+                        </StackPanel>
+                        
+                        <Grid ColumnDefinitions="*,*">
+                            <StackPanel Spacing="4" Grid.Column="0" Margin="0,0,6,0">
+                                <TextBlock Text="Start Date" Classes="label"/>
+                                <DatePicker SelectedDate="{Binding StartDate}"/>
+                            </StackPanel>
+                            <StackPanel Spacing="4" Grid.Column="1" Margin="6,0,0,0">
+                                <TextBlock Text="End Date (Optional)" Classes="label"/>
+                                <DatePicker SelectedDate="{Binding EndDate}"/>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Expander>
+            </StackPanel>
+        </ScrollViewer>
+        
+        <!-- Buttons -->
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="0,16,0,0">
+            <Button Content="Cancel" Width="100" Click="OnCancelClick"/>
+            <Button Content="Save Schedule" Width="120" Classes="primary" Click="OnSaveClick"/>
+        </StackPanel>
+    </Grid>
+</Window>

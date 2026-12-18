@@ -1,0 +1,132 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Same surfaces as Auden Capture, light and dark. */
+:root {
+  --auden-body: #f8f9fa;
+  --auden-surface: #ffffff;
+  --auden-hover: #f1f3f5;
+  --auden-active: #edf2ff;
+  --auden-border: #dee2e6;
+  --auden-text: #212529;
+  --auden-secondary: #495057;
+  --auden-muted: #868e96;
+  --auden-active-text: #364fc7;
+  --auden-icon: #4c6ef5;
+  --auden-input: #ffffff;
+  --auden-danger: #c92a2a;
+  --auden-danger-bg: #fff5f5;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --auden-body: #242424;
+    --auden-surface: #2e2e2e;
+    --auden-hover: #3b3b3b;
+    --auden-active: rgba(76, 110, 245, 0.15);
+    --auden-border: #424242;
+    --auden-text: #c9c9c9;
+    --auden-secondary: #b8b8b8;
+    --auden-muted: #828282;
+    --auden-active-text: #91a7ff;
+    --auden-icon: #748ffc;
+    --auden-input: #2e2e2e;
+    --auden-danger: #ff8787;
+    --auden-danger-bg: rgba(250, 82, 82, 0.15);
+    color-scheme: dark;
+  }
+}
+html[data-theme="light"] {
+  --auden-body: #f8f9fa;
+  --auden-surface: #ffffff;
+  --auden-hover: #f1f3f5;
+  --auden-active: #edf2ff;
+  --auden-border: #dee2e6;
+  --auden-text: #212529;
+  --auden-secondary: #495057;
+  --auden-muted: #868e96;
+  --auden-active-text: #364fc7;
+  --auden-icon: #4c6ef5;
+  --auden-input: #ffffff;
+  --auden-danger: #c92a2a;
+  --auden-danger-bg: #fff5f5;
+  color-scheme: light;
+}
+html[data-theme="dark"] {
+  --auden-body: #242424;
+  --auden-surface: #2e2e2e;
+  --auden-hover: #3b3b3b;
+  --auden-active: rgba(76, 110, 245, 0.15);
+  --auden-border: #424242;
+  --auden-text: #c9c9c9;
+  --auden-secondary: #b8b8b8;
+  --auden-muted: #828282;
+  --auden-active-text: #91a7ff;
+  --auden-icon: #748ffc;
+  --auden-input: #2e2e2e;
+  --auden-danger: #ff8787;
+  --auden-danger-bg: rgba(250, 82, 82, 0.15);
+  color-scheme: dark;
+}
+
+body {
+  background-color: var(--auden-body);
+  color: var(--auden-text);
+}
+
+.bg-slate-950,
+.bg-slate-950\/80,
+.bg-slate-950\/50,
+.bg-slate-950\/40,
+.bg-slate-950\/30,
+.bg-slate-900,
+.bg-slate-900\/40,
+.bg-slate-900\/30 {
+  background-color: var(--auden-surface);
+}
+.bg-slate-800,
+.hover\:bg-slate-800:hover,
+.hover\:bg-slate-900:hover,
+.hover\:bg-slate-950:hover,
+.hover\:bg-slate-950\/40:hover,
+.hover\:bg-slate-950\/50:hover {
+  background-color: var(--auden-active);
+}
+.border-slate-800,
+.border-slate-700 {
+  border-color: var(--auden-border);
+}
+.text-slate-100,
+.text-slate-200,
+.hover\:text-slate-100:hover {
+  color: var(--auden-text);
+}
+.text-slate-300 {
+  color: var(--auden-secondary);
+}
+.text-slate-400,
+.text-slate-500 {
+  color: var(--auden-muted);
+}
+.text-red-300,
+.text-red-200 {
+  color: var(--auden-danger);
+}
+.bg-red-950 {
+  background-color: var(--auden-danger-bg);
+}
+input,
+select,
+textarea {
+  background-color: var(--auden-input);
+  color: var(--auden-text);
+  border-color: var(--auden-border);
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}
+

@@ -1,0 +1,43 @@
+# Recording loggers in Docker. Start from the repository root:
+#   docker compose -f recorder/docker-compose.yml up -d --build
+# logger:  lab-recorder-docker   (Lab Docker group)  SIP 5096, RTP 47000-47099
+# logger2: lab-recorder-docker-2 (Lab Cisco group, Cisco BiB), container cisco-bib-logger-docker: SIP 5097, RTP 48000-48599 (150 calls)
+#
+# Put recorder.json in ./recorder/docker-data/lab-recorder-docker/ first (token from the console's Recorders tab), e.g.
+#   { "consoleUrl": "http://host.docker.internal:3040", "token": "rec_…",
+#     "sipIp": "0.0.0.0", "sipPort": 5096, "rtpIp": "0.0.0.0", "rtpPortMin": 47000, "rtpPortMax": 47099,
+#     "advertiseIp": "<this host's IP>", "spoolDir": "spool",
+#     "allowedSbcAddresses": ["172.16.0.0/12", "192.168.65.0/24"] }
+#
+# advertiseIp is the address SBCs, phones and routers use to reach the logger (the host's IP), because the
+# container's own address is not reachable from outside. Docker NAT makes every caller appear to come from the
+# Docker gateway, so that range is allowed here; the Recording Router still enforces the real source addresses.
+services:
+  logger:
+    build:
+      context: ..
+      dockerfile: recorder/Dockerfile
+    image: siprec-logger:local
+    container_name: siprec-logger-docker
+    restart: unless-stopped
+    volumes:
+      - ./docker-data/lab-recorder-docker:/data
+    ports:
+      - "5096:5096/tcp"
+      - "5096:5096/udp"
+      - "47000-47099:47000-47099/udp"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  # second Docker logger: a peer of lab-recorder-cucm in the Lab Cisco group (Cisco BiB)
+  logger2:
+    image: siprec-logger:local
+    container_name: cisco-bib-logger-docker
+    restart: unless-stopped
+    volumes:
+      - ./docker-data/lab-recorder-docker-2:/data
+    # host networking (Docker Desktop: Settings → Resources → Network → Enable host networking): no port mappings;
+    # the ports the logger listens on are reachable at 127.0.0.1 on the Windows host
+    network_mode: host
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

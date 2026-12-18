@@ -1,0 +1,8 @@
+node_modules
+.git
+RTPEngine
+SIPServer
+test
+coverage
+.nyc_output
+*.log

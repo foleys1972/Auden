@@ -1,0 +1,35 @@
+# Recording Routers in Docker — separate from the loggers (own image, own hosts). Start from the repository root:
+#   docker compose -f router/docker-compose.yml up -d --build
+#
+# Put each router's router.json in ./router/docker-data/<name>/ first (token from Integrations → Recorders, role
+# Router), e.g.
+#   { "consoleUrl": "https://console.example.net", "token": "rec_…", "sipIp": "0.0.0.0", "sipPort": 5060,
+#     "advertiseIp": "<this host's IP>" }
+#
+# HOST NETWORKING IS REQUIRED. The router picks the recording group from the caller's source address (SBC / CUCM
+# node IPs), and SBCs / CUCM fail over between routers with OPTIONS keepalives. Bridge networking and Docker Desktop's
+# NAT make every caller appear to come from the Docker gateway, so calls would be refused or placed in the wrong
+# group. Run this on a Linux host (network_mode: host). On Docker Desktop, host networking must be enabled in
+# Settings → Resources → Network, and source addresses must be checked before relying on it.
+#
+# One router per host is the normal layout (two hosts = two routers, the SBC / CUCM route list points at both).
+# The second service is for a single lab host only; give it a different sipPort in its router.json.
+services:
+  router-a:
+    build:
+      context: ..
+      dockerfile: router/Dockerfile
+    image: siprec-router:local
+    container_name: siprec-router-a
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ./docker-data/router-a:/data
+  router-b:
+    image: siprec-router:local
+    container_name: siprec-router-b
+    restart: unless-stopped
+    network_mode: host
+    profiles: ["lab-two-on-one-host"]
+    volumes:
+      - ./docker-data/router-b:/data

@@ -1,0 +1,6 @@
+# build context is the repository root: send only what the router image needs
+*
+!common/
+!router/index.js
+!router/lib/
+!router/docker/package.json

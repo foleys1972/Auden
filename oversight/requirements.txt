@@ -1,0 +1,54 @@
+# Core Backend
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+pydantic==2.5.0
+pydantic-settings==2.1.0
+python-multipart==0.0.6
+
+# Database
+sqlalchemy==2.0.23
+psycopg2-binary>=2.9.9
+alembic>=1.12.0
+
+# Audio Processing
+librosa==0.10.1
+soundfile==0.12.1
+pydub==0.25.1
+
+# Transcription & Diarization
+openai-whisper==20231117
+whisperx==3.1.1
+pyannote.audio==3.1.1
+torch>=2.2.0
+torchaudio>=2.2.0
+
+# Prosody & Voice Analysis
+opensmile==2.3.0
+parselmouth==0.4.3
+praat-parselmouth==0.4.3
+
+# Emotion & Speech Analysis
+transformers==4.35.0
+datasets==2.14.6
+
+# Deepfake Detection
+# (To be added based on chosen model)
+
+# Storage
+minio==7.2.0
+boto3==1.29.7
+
+# Transcription Providers
+google-cloud-speech>=2.21.0
+anthropic>=0.25.0
+
+# Utilities
+numpy==1.24.3
+pandas==2.1.3
+python-dotenv==1.0.0
+httpx==0.25.1
+
+# Testing
+pytest==7.4.3
+pytest-asyncio==0.21.1
+

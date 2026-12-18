@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\EnterpriseUC.LoadTest.Core\EnterpriseUC.LoadTest.Core.csproj" />
+    <ProjectReference Include="..\EnterpriseUC.LoadTest.Cisco\EnterpriseUC.LoadTest.Cisco.csproj" />
+    <ProjectReference Include="..\EnterpriseUC.LoadTest.Asterisk\EnterpriseUC.LoadTest.Asterisk.csproj" />
+    <ProjectReference Include="..\EnterpriseUC.LoadTest.BT\EnterpriseUC.LoadTest.BT.csproj" />
+    <ProjectReference Include="..\EnterpriseUC.LoadTest.Recording\EnterpriseUC.LoadTest.Recording.csproj" />
+    <ProjectReference Include="..\EnterpriseUC.LoadTest.SIP\EnterpriseUC.LoadTest.SIP.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Concentus" Version="2.2.2" />
+    <PackageReference Include="NAudio" Version="2.2.1" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="8.0.0" />
+  </ItemGroup>
+
+</Project>
+

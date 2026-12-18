@@ -1,0 +1,8 @@
+# build context is the repository root: send only what the logger image needs
+*
+!recorder/
+!common/
+recorder/docker-compose.yml
+recorder/**/spool/
+recorder/docker-data/
+!lib/payload-parser.js

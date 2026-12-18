@@ -1,0 +1,5 @@
+{
+  "postgres": {
+    "connectionString": "postgresql://siprec:YOUR_PASSWORD@127.0.0.1:5433/siprec"
+  }
+}

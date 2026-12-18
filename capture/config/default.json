@@ -1,0 +1,40 @@
+{
+  "postgres": {
+    "connectionString": "postgresql://siprec:siprec@127.0.0.1:5433/siprec"
+  },
+  "recordings": {
+    "storagePath": "./data/recordings",
+    "dataDir": "./data",
+    "ffmpegPath": "ffmpeg",
+    "rtpengineRecordingDirs": ["/rtpengine-tmp/pcaps", "/recordings"],
+    "rtpengineRecordingDir": "",
+    "rtpengineMetadataDirs": ["/rtpengine-tmp/metadata", "/recordings/metadata"],
+    "maxScanDepth": 24,
+    "watch": {
+      "enabled": true,
+      "debounceMs": 1500,
+      "scanOnStartup": true,
+      "stabilityMs": 2000,
+      "usePolling": true
+    }
+  },
+  "admin": {
+    "enabled": true,
+    "host": "127.0.0.1",
+    "port": 3030
+  },
+  "drachtio": {
+    "host": "127.0.0.1",
+    "port": 9022,
+    "secret": "cymru"
+  },
+  "rtpengine": {
+    "remote": {
+      "host": "127.0.0.1",
+      "port": 22222
+    },
+    "localPort": 22223,
+    "dtmfLogPort": 22224,
+    "timeout": 15000
+  }
+}

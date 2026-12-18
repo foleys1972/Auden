@@ -1,0 +1,72 @@
+{
+  "name": "drachtio-siprec-recording-server",
+  "version": "2.0.2",
+  "description": "SIPREC recording server built using drachtio and rtpengine",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "jslint": "eslint lib app.js",
+    "test": "node test/ | tap-spec",
+    "coverage": "nyc --reporter html --report-dir ./coverage npm run test",
+    "console": "node server/index.js",
+    "console:seed": "node server/scripts/seed-demo.js",
+    "web:dev": "npm --prefix web run dev",
+    "web:build": "npm --prefix web run build",
+    "web:install": "npm --prefix web install"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/drachtio/drachtio-siprec-recording-server.git"
+  },
+  "keywords": [
+    "sip",
+    "siprec",
+    "drachtio",
+    "rtpengine",
+    "recording",
+    "rfc7865",
+    "rfc7866"
+  ],
+  "author": "Dave Horton",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/drachtio/drachtio-siprec-recording-server/issues"
+  },
+  "homepage": "https://github.com/drachtio/drachtio-siprec-recording-server#readme",
+  "devDependencies": {
+    "blue-tape": "^1.0.0",
+    "clear-require": "^2.0.0",
+    "fs-extra": "^5.0.0",
+    "tap-spec": "^5.0.0",
+    "tape": "^4.13.3"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "3.1153.0",
+    "@aws-sdk/lib-storage": "3.1153.0",
+    "archiver": "7.0.1",
+    "archiver-zip-encrypted": "2.0.0",
+    "bcryptjs": "^2.4.3",
+    "chokidar": "^4.0.3",
+    "config": "^3.3.12",
+    "cookie-parser": "^1.4.7",
+    "debug": "^3.2.7",
+    "drachtio-srf": "^4.5.28",
+    "eslint": "^7.17.0",
+    "eslint-plugin-promise": "^4.2.1",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "lodash": "^4.17.21",
+    "multer": "^1.4.5-lts.1",
+    "nodemailer": "10.2.1",
+    "onnxruntime-node": "1.30.0",
+    "pg": "^8.13.1",
+    "pino": "^4.17.6",
+    "redis": "^2.8.0",
+    "rtpengine-client": "^0.4.12",
+    "sdp-transform": "^2.14.1",
+    "ssh2-sftp-client": "11.0.0",
+    "uuid": "^8.3.2",
+    "ws": "8.18.0",
+    "xml2js": "^0.4.23"
+  }
+}

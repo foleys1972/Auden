@@ -1,0 +1,13 @@
+{
+  "name": "siprec-logger-container",
+  "private": true,
+  "description": "Dependencies of the recording logger (recorder/index.js) for the container image; versions pinned to the repo's package-lock.json",
+  "dependencies": {
+    "debug": "3.2.7",
+    "drachtio-srf": "4.5.28",
+    "pino": "4.17.6",
+    "sdp-transform": "2.14.1",
+    "uuid": "8.3.2",
+    "xml2js": "0.4.23"
+  }
+}

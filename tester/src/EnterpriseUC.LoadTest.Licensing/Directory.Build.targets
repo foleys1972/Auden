@@ -1,0 +1,28 @@
+<Project>
+  <!-- Completely override SDK targets to prevent assembly info generation -->
+  <Target Name="GenerateAssemblyInfo" />
+  <Target Name="GenerateTargetFrameworkAttribute" />
+  <Target Name="GenerateAssemblyInfoFile" />
+  
+  <!-- Delete generated files immediately after any build step -->
+  <Target Name="DeleteGeneratedFiles" AfterTargets="PrepareForBuild;CoreCompile;GenerateAssemblyInfo;GenerateTargetFrameworkAttribute" BeforeTargets="Compile">
+    <ItemGroup>
+      <_FilesToDelete Include="$(IntermediateOutputPath)$(TargetFramework)\*.AssemblyInfo.cs" />
+      <_FilesToDelete Include="$(IntermediateOutputPath)$(TargetFramework)\.NETCoreApp,Version=*.AssemblyAttributes.cs" />
+    </ItemGroup>
+    <Delete Files="@(_FilesToDelete)" ContinueOnError="true" />
+    <!-- Remove from Compile items -->
+    <ItemGroup>
+      <Compile Remove="$(IntermediateOutputPath)$(TargetFramework)\*.AssemblyInfo.cs" />
+      <Compile Remove="$(IntermediateOutputPath)$(TargetFramework)\.NETCoreApp,Version=*.AssemblyAttributes.cs" />
+    </ItemGroup>
+  </Target>
+  
+  <!-- Final exclusion before compilation -->
+  <Target Name="FinalExcludeGeneratedFiles" BeforeTargets="Compile">
+    <ItemGroup>
+      <Compile Remove="@(Compile)" Condition="$([System.String]::Copy('%(Identity)').Contains('AssemblyInfo.cs'))" />
+      <Compile Remove="@(Compile)" Condition="$([System.String]::Copy('%(Identity)').Contains('AssemblyAttributes.cs'))" />
+    </ItemGroup>
+  </Target>
+</Project>

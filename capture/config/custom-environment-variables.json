@@ -1,0 +1,10 @@
+{
+  "recordings": {
+    "ffmpegPath": "SIPREC_FFMPEG_PATH"
+  },
+  "rtpengine": {
+    "remote": {
+      "host": "SIPREC_RTPENGINE_HOST"
+    }
+  }
+}
