@@ -1,7 +1,7 @@
 {
-  "name": "drachtio-siprec-recording-server",
+  "name": "auden-capture",
   "version": "2.0.2",
-  "description": "SIPREC recording server built using drachtio and rtpengine",
+  "description": "Auden Capture: SIPREC voice recording, search, replay and archive for regulated voice. Originally derived from drachtio-siprec-recording-server (MIT).",
   "main": "app.js",
   "scripts": {
     "start": "node app.js",
@@ -16,23 +16,26 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/drachtio/drachtio-siprec-recording-server.git"
+    "url": "git+https://github.com/foleys1972/Auden.git",
+    "directory": "capture"
   },
   "keywords": [
-    "sip",
     "siprec",
-    "drachtio",
+    "voice-recording",
+    "compliance",
+    "sip",
     "rtpengine",
     "recording",
     "rfc7865",
-    "rfc7866"
+    "rfc7866",
+    "drachtio"
   ],
-  "author": "Dave Horton",
-  "license": "MIT",
+  "author": "Sean Foley",
+  "license": "AGPL-3.0-only",
   "bugs": {
-    "url": "https://github.com/drachtio/drachtio-siprec-recording-server/issues"
+    "url": "https://github.com/foleys1972/Auden/issues"
   },
-  "homepage": "https://github.com/drachtio/drachtio-siprec-recording-server#readme",
+  "homepage": "https://github.com/foleys1972/Auden#readme",
   "devDependencies": {
     "blue-tape": "^1.0.0",
     "clear-require": "^2.0.0",
