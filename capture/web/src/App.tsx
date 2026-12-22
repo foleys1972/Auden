@@ -38,6 +38,7 @@ const IntegrationsPage = page(() => import('./pages/IntegrationsPage'), 'Integra
 const IntegrationDetailPage = page(() => import('./pages/IntegrationDetailPage'), 'IntegrationDetailPage');
 const TraderPage = page(() => import('./pages/TraderPage'), 'TraderPage');
 const CompletenessPage = page(() => import('./pages/CompletenessPage'), 'CompletenessPage');
+const LastRecordedPage = page(() => import('./pages/LastRecordedPage'), 'LastRecordedPage');
 const TopologyPage = page(() => import('./pages/TopologyPage'), 'TopologyPage');
 const HealthPage = page(() => import('./pages/HealthPage'), 'HealthPage');
 
@@ -70,6 +71,7 @@ export function App() {
         <Route path="/exports" element={<Guard perm={['exports.view', 'exports.create', 'exports.approve']}><ExportsPage /></Guard>} />
         <Route path="/archive" element={<Guard perm="archive.view"><ArchivePage /></Guard>} />
         <Route path="/completeness" element={<Guard perm="archive.view"><CompletenessPage /></Guard>} />
+        <Route path="/reports/last-recorded" element={<Guard perm="recordings.search"><LastRecordedPage /></Guard>} />
         <Route path="/audit" element={<Guard perm="audit.view"><AuditPage /></Guard>} />
         <Route path="/settings" element={<Guard perm="settings.view"><SettingsPage /></Guard>} />
         <Route path="/topology" element={<Guard perm="integrations.manage"><TopologyPage /></Guard>} />

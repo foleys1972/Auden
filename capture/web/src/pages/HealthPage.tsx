@@ -9,7 +9,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { ErrorAlert, Loading, PageHeader, notifyError, notifyOk } from '../components/common';
-import { dateTime, duration, QUALITY_LABEL, time } from '../format';
+import { bytes, dateTime, duration, QUALITY_LABEL, time } from '../format';
 
 type Health = 'ok' | 'warning' | 'critical' | 'maintenance' | 'disabled';
 interface NodeRow {
@@ -29,6 +29,17 @@ interface Overview {
   nodes: NodeRow[]; groups: GroupRow[]; recordingsLastHour: { total: number; flagged: number };
   processing: { waiting: number; old: number; failed: number; oldest: string | null };
   totals: { nodes: number; online: number; activeCalls: number; capacity: number; spool: number };
+  database: DatabaseHealth;
+}
+type Rag = 'red' | 'amber' | 'green';
+interface DatabaseHealth {
+  rag: { status: Rag; reasons: string[] };
+  state: 'ok' | 'slow' | 'down' | 'unknown'; slowSince: string | null; latencyMs: number | null; slowMs: number;
+  checkedAt: string | null; lastOkAt: string | null; downSince: string | null; failures: number; error: string | null;
+  recentOutage: { from: string; to: string; seconds: number; error: string | null } | null;
+  target: { host: string; port: number; database: string | null } | null;
+  pool: { size: number; idle: number; waiting: number; max: number | null };
+  server: { version: string; uptimeSeconds: number; sizeBytes: number; connections: number; maxConnections: number; readOnly: boolean } | null;
 }
 interface AlertRow {
   id: number; rule: string; severity: 'info' | 'warning' | 'critical'; status: 'open' | 'resolved'; title: string; detail: string | null;
@@ -48,8 +59,8 @@ const HEALTH_COLOR: Record<Health, string> = { ok: 'green', warning: 'orange', c
 const HEALTH_LABEL: Record<Health, string> = { ok: 'Healthy', warning: 'Warning', critical: 'Critical', maintenance: 'Maintenance', disabled: 'Disabled' };
 const SEV_COLOR: Record<string, string> = { critical: 'red', warning: 'orange', info: 'blue' };
 const LEVEL_COLOR: Record<string, string> = { fatal: 'red', error: 'red', warn: 'orange', info: 'gray', debug: 'gray' };
-const ROLE_LABEL: Record<string, string> = { logger: 'Logger', router: 'Router', importer: 'Import server', oversight: 'Auden Oversight', transcriber: 'Auden Transcription (retired)', reviewer: 'Auden Oversight' };
-const ROLE_HEAD: Record<string, string> = { logger: 'Loggers', router: 'Routers', importer: 'Import servers', oversight: 'Auden Oversight', transcriber: 'Auden Transcription (retired)', reviewer: 'Auden Oversight' };
+const ROLE_LABEL: Record<string, string> = { logger: 'Logger', router: 'Router', importer: 'Import server', oversight: 'Auden Oversight', transcriber: 'Auden Oversight', reviewer: 'Auden Oversight' };
+const ROLE_HEAD: Record<string, string> = { logger: 'Loggers', router: 'Routers', importer: 'Import servers', oversight: 'Auden Oversight' };
 const TYPE_LABEL: Record<string, string> = { email: 'Email', teams: 'Microsoft Teams', webhook: 'Webhook', syslog: 'Syslog (SIEM)' };
 
 const Dot = ({ h }: { h: Health }) => (
@@ -68,18 +79,107 @@ function Stat({ label, value, sub, color }: { label: string; value: React.ReactN
 
 /* ------------------------------------------------------------------ overview */
 
+const RAG_COLOR: Record<Rag, string> = { red: 'red', amber: 'orange', green: 'green' };
+const RAG_LABEL: Record<Rag, string> = { red: 'Red', amber: 'Amber', green: 'Green' };
+const RagBadge = ({ rag, size = 'md' }: { rag: Rag; size?: 'sm' | 'md' | 'lg' }) => (
+  <Badge color={RAG_COLOR[rag]} variant="filled" size={size} aria-label={`RAG status ${RAG_LABEL[rag]}`}>{RAG_LABEL[rag]}</Badge>
+);
+
+const DB_COLOR: Record<DatabaseHealth['state'], string> = { ok: 'green', slow: 'orange', down: 'red', unknown: 'gray' };
+const DB_LABEL: Record<DatabaseHealth['state'], string> = { ok: 'Connected', slow: 'Slow', down: 'Not reachable', unknown: 'Checking…' };
+
+/** 3 d 4 h, 5 h 12 min, 8 min, 40 s */
+function span(seconds: number) {
+  const d = Math.floor(seconds / 86400), h = Math.floor((seconds % 86400) / 3600), m = Math.floor((seconds % 3600) / 60);
+  return d ? `${d} d ${h} h` : h ? `${h} h ${m} min` : m ? `${m} min` : `${Math.round(seconds)} s`;
+}
+
+function Fact({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <Text size="xs" c="dimmed">{label}</Text>
+      <Text size="sm">{children}</Text>
+    </div>
+  );
+}
+
+/** The console's own check of its PostgreSQL database (server/services/db-health.js). */
+function DatabaseCard({ d }: { d: DatabaseHealth }) {
+  const s = d.server;
+  const connPct = s ? Math.round((s.connections / s.maxConnections) * 100) : 0;
+  return (
+    <Card withBorder>
+      <Group justify="space-between" mb="xs">
+        <Group gap="xs">
+          <Title order={5}>Database</Title>
+          {d.rag && <RagBadge rag={d.rag.status} />}
+          <Badge color={DB_COLOR[d.state]} variant="light">{DB_LABEL[d.state]}</Badge>
+          {s?.readOnly && <Badge color="orange" variant="light">Read-only (standby)</Badge>}
+        </Group>
+        <Text size="xs" c="dimmed">checked {time(d.checkedAt)}</Text>
+      </Group>
+      {d.rag && d.rag.reasons.length > 0 && d.state !== 'down' && !d.recentOutage && (
+        <Alert color={RAG_COLOR[d.rag.status]} variant="light" mb="sm">
+          {d.rag.reasons.map((r) => <Text key={r} size="sm">{r}</Text>)}
+        </Alert>
+      )}
+      {d.state === 'down' && (
+        <Alert color="red" variant="light" icon={<IconAlertTriangle size={16} />} mb="sm">
+          Not reachable since {dateTime(d.downSince)}{d.error ? `: ${d.error}` : ''}. Loggers keep recordings in their spools until it is back.
+        </Alert>
+      )}
+      {d.state !== 'down' && d.recentOutage && (
+        <Alert color="orange" variant="light" mb="sm">
+          Was not reachable for {span(d.recentOutage.seconds)}, from {time(d.recentOutage.from)} to {time(d.recentOutage.to)}{d.recentOutage.error ? ` (${d.recentOutage.error})` : ''}.
+        </Alert>
+      )}
+      <SimpleGrid cols={{ base: 2, sm: 4, lg: 7 }}>
+        <Fact label="Server">{d.target ? <Code>{d.target.database} @ {d.target.host}:{d.target.port}</Code> : '—'}</Fact>
+        <Fact label="Response time">
+          <Text span size="sm" c={d.latencyMs != null && d.latencyMs > d.slowMs ? 'orange' : undefined}>{d.latencyMs != null ? `${d.latencyMs} ms` : '—'}</Text>
+        </Fact>
+        <Fact label="Console connections">
+          {d.pool.size - d.pool.idle} in use / {d.pool.max ?? '—'}
+          {d.pool.waiting > 0 && <Text span size="sm" c="orange"> · {d.pool.waiting} waiting</Text>}
+        </Fact>
+        <Fact label="All connections">
+          <Text span size="sm" c={connPct >= 80 ? 'orange' : undefined}>{s ? `${s.connections} / ${s.maxConnections}` : '—'}</Text>
+        </Fact>
+        <Fact label="Size">{s ? bytes(s.sizeBytes) : '—'}</Fact>
+        <Fact label="PostgreSQL">{s ? s.version.split(' ')[0] : '—'}</Fact>
+        <Fact label="Up for">{s ? span(s.uptimeSeconds) : '—'}</Fact>
+      </SimpleGrid>
+    </Card>
+  );
+}
+
+/** Shown when the overview itself cannot load: /api/health needs no session or database, so it still answers. */
+function DatabaseDownBanner() {
+  const { data } = useQuery({
+    queryKey: ['health'], queryFn: () => api.get<{ ok: boolean; database: DatabaseHealth['state'] }>('/api/health'), refetchInterval: 10000,
+  });
+  if (data?.database !== 'down') return null;
+  return (
+    <Alert color="red" icon={<IconAlertTriangle size={16} />} title="The console cannot reach its database">
+      Sign-in, search and replay are unavailable until it is back. Recording carries on: loggers keep calls in their spools and upload them when the database answers again.
+    </Alert>
+  );
+}
+
 function OverviewTab({ onAlerts }: { onAlerts: () => void }) {
   const { data, isLoading, error, refetch, isFetching } = useQuery({
     queryKey: ['monitoring', 'overview'], queryFn: () => api.get<Overview>('/api/monitoring/overview'), refetchInterval: 10000,
   });
   if (isLoading) return <Loading />;
-  if (error || !data) return <ErrorAlert error={error} />;
+  if (error || !data) return <Stack><DatabaseDownBanner /><ErrorAlert error={error} /></Stack>;
   const q = data.recordingsLastHour;
   const qPct = q.total ? Math.round((q.flagged / q.total) * 100) : 0;
-  const nodesByRole = (role: string) => data.nodes.filter((n) => n.role === role && (n.enabled || n.alerts.length));
+  // nodes still reporting on the retired transcriber / reviewer roles are listed with Auden Oversight
+  const groupRole = (r: string) => (r === 'transcriber' || r === 'reviewer' ? 'oversight' : r);
+  const nodesByRole = (role: string) => data.nodes.filter((n) => groupRole(n.role) === role && (n.enabled || n.alerts.length));
   return (
     <Stack>
-      <SimpleGrid cols={{ base: 2, sm: 3, lg: 6 }}>
+      <SimpleGrid cols={{ base: 2, sm: 4, lg: 7 }}>
         <Card withBorder padding="sm" style={{ cursor: 'pointer' }} onClick={onAlerts}>
           <Text size="xs" c="dimmed">Alerts to look at</Text>
           <Group gap="xs">
@@ -88,6 +188,15 @@ function OverviewTab({ onAlerts }: { onAlerts: () => void }) {
           </Group>
           <Text size="xs" c="dimmed">{data.alerts.acknowledged} acknowledged, still open</Text>
         </Card>
+        {data.database?.rag && (
+          <Card withBorder padding="sm">
+            <Text size="xs" c="dimmed">Database</Text>
+            <Group gap="xs" mt={4}><RagBadge rag={data.database.rag.status} size="lg" /></Group>
+            <Text size="xs" c="dimmed" mt={4} lineClamp={2}>
+              {data.database.rag.reasons[0] || (data.database.latencyMs != null ? `answering in ${data.database.latencyMs} ms` : 'connected')}
+            </Text>
+          </Card>
+        )}
         <Stat label="Nodes online" value={`${data.totals.online} / ${data.totals.nodes}`} color={data.totals.online < data.totals.nodes ? 'red' : undefined} />
         <Stat label="Calls recording now" value={data.totals.activeCalls} sub={`room for ${data.totals.capacity} in service`} />
         <Stat label="Recordings in the last hour" value={q.total} />
@@ -95,6 +204,8 @@ function OverviewTab({ onAlerts }: { onAlerts: () => void }) {
         <Stat label="Waiting to upload / archive" value={`${data.totals.spool} / ${data.processing.waiting}`}
           sub={data.processing.failed ? `${data.processing.failed} could not be archived` : 'on nodes / being processed'} color={data.processing.failed ? 'red' : data.totals.spool > 200 || data.processing.old ? 'orange' : undefined} />
       </SimpleGrid>
+
+      {data.database && <DatabaseCard d={data.database} />}
 
       <Card withBorder>
         <Group justify="space-between" mb="xs">
@@ -121,7 +232,7 @@ function OverviewTab({ onAlerts }: { onAlerts: () => void }) {
         </Table.ScrollContainer>
       </Card>
 
-      {(['logger', 'router', 'importer', 'oversight', 'transcriber', 'reviewer'] as const).map((role) => nodesByRole(role).length > 0 && (
+      {(['logger', 'router', 'importer', 'oversight'] as const).map((role) => nodesByRole(role).length > 0 && (
         <Card withBorder key={role}>
           <Title order={5} mb="xs">{ROLE_HEAD[role]}</Title>
           <Table.ScrollContainer minWidth={800}>
@@ -132,7 +243,7 @@ function OverviewTab({ onAlerts }: { onAlerts: () => void }) {
                   {role === 'logger' && <><Table.Th>Calls / limit</Table.Th><Table.Th>Audio problems (1 h)</Table.Th></>}
                   {role === 'router' && <Table.Th>Calls not placed</Table.Th>}
                   {role === 'importer' && <Table.Th>Imports running</Table.Th>}
-                  {(role === 'transcriber' || role === 'oversight') && <Table.Th>Transcribing</Table.Th>}
+                  {role === 'oversight' && <Table.Th>Transcribing</Table.Th>}
                   <Table.Th>Errors (1 h)</Table.Th><Table.Th>To upload</Table.Th><Table.Th>Alerts</Table.Th>
                 </Table.Tr>
               </Table.Thead>
@@ -157,7 +268,7 @@ function OverviewTab({ onAlerts }: { onAlerts: () => void }) {
                     </>}
                     {role === 'router' && <Table.Td><Text size="sm" c={n.notPlaced ? 'red' : undefined}>{n.notPlaced ?? 0} since start</Text></Table.Td>}
                     {role === 'importer' && <Table.Td><Text size="sm">{n.activeCalls}</Text></Table.Td>}
-                    {(role === 'transcriber' || role === 'oversight') && <Table.Td><Text size="sm">{n.activeCalls}</Text></Table.Td>}
+                    {role === 'oversight' && <Table.Td><Text size="sm">{n.activeCalls}</Text></Table.Td>}
                     <Table.Td><Text size="sm" c={n.errorsLastHour ? 'orange' : undefined}>{n.errorsLastHour}</Text></Table.Td>
                     <Table.Td><Text size="sm">{n.spool}{n.spool && n.uploadErrors ? ` · ${n.uploadErrors} errors` : ''}</Text></Table.Td>
                     <Table.Td>{n.alerts.map((a) => <Badge key={a.id} size="xs" color={a.acknowledged ? 'gray' : SEV_COLOR[a.severity]} variant={a.acknowledged ? 'outline' : 'light'} mr={4} title={a.acknowledged ? 'Acknowledged' : undefined}>{a.title}</Badge>)}</Table.Td>

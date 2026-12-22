@@ -50,6 +50,19 @@ def review_for(recording_id: int) -> dict[str, Any] | None:
         return _review_dict(row) if row else None
 
 
+def reviews_for(recording_ids: list[int]) -> dict[int, dict[str, Any]]:
+    """This server's review of each of these Capture recordings that has one, in one query per 500 ids."""
+    out: dict[int, dict[str, Any]] = {}
+    ids = sorted({int(i) for i in recording_ids})
+    SessionLocal = get_sessionmaker()
+    with SessionLocal() as db:
+        for i in range(0, len(ids), 500):
+            chunk = ids[i:i + 500]
+            for row in db.query(CaptureReview).filter(CaptureReview.capture_recording_id.in_(chunk)).all():
+                out[int(row.capture_recording_id)] = _review_dict(row)
+    return out
+
+
 def overview() -> dict[str, Any]:
     link = capture_link.status()
     calls: list[dict[str, Any]] = []

@@ -3,8 +3,8 @@
 /**
  * Adds demo integrations to an existing demo database:
  *  - "London WBA" (BT TradeSense, failover pool of 2) with WBA login mappings for EMEA traders
- *  - "New York CUCM" (Cisco, publisher + 2 subscribers) with extension mappings — 1234 → Alex Morgan
- *  - "Lab SBC" (generic SIPREC, the Mediant at 192.168.1.20)
+ *  - "New York CUCM" (Cisco, publisher + 2 subscribers) with extension mappings — 1234 → Sean Foley
+ *  - "Lab SBC" (generic SIPREC, the Mediant at 192.168.1.244)
  * and ingests a few Cisco calls: one resolved through extension 1234, one from an unmapped extension.
  *
  *   node server/scripts/seed-integrations.js
@@ -57,11 +57,11 @@ async function main() {
     { port: 8443, axlVersion: '14.0', username: 'axl-recorder', recordingProfile: 'SIPREC-to-recorder', verifyTls: true }, { password: crypto.randomBytes(12).toString('hex') },
     [['publisher', 'cucm-pub.nyc.example.net', 1], ['subscriber-1', 'cucm-sub1.nyc.example.net', 2], ['subscriber-2', 'cucm-sub2.nyc.example.net:8443', 2]]);
   await add('sip', 'Lab SBC', root.id, 'all_active', { notes: 'AudioCodes Mediant 800B (lab, not SIPREC-licensed yet)' }, {},
-    [['mediant-lab', '192.168.1.20', 1]]);
+    [['mediant-lab', '192.168.1.244', 1]]);
 
   // people & mappings
-  const { rows: [alex] } = await db.query(
-    `INSERT INTO traders (org_unit_id, login, display_name, turret, extension) VALUES ($1,'amorgan','Alex Morgan','T-200','1234')
+  const { rows: [sean] } = await db.query(
+    `INSERT INTO traders (org_unit_id, login, display_name, turret, extension) VALUES ($1,'sfoley','Sean Foley','T-200','1234')
      ON CONFLICT ((lower(login))) DO UPDATE SET display_name = EXCLUDED.display_name RETURNING id`, [equities.id],
   );
   const map = (i, traderId, kind, value, from) => db.query(
@@ -69,8 +69,8 @@ async function main() {
     [traderId, i.id, kind, value, types.normalize(kind, value), from],
   );
   const longAgo = new Date(Date.now() - 400 * 86400000).toISOString();
-  await map(cucm, alex.id, 'extension', '1234', longAgo);
-  const { rows: nyTraders } = await db.query("SELECT t.id, t.login FROM traders t JOIN org_units o ON o.id = t.org_unit_id WHERE o.name = 'Equities' AND t.login <> 'amorgan' ORDER BY t.login");
+  await map(cucm, sean.id, 'extension', '1234', longAgo);
+  const { rows: nyTraders } = await db.query("SELECT t.id, t.login FROM traders t JOIN org_units o ON o.id = t.org_unit_id WHERE o.name = 'Equities' AND t.login <> 'sfoley' ORDER BY t.login");
   let ext = 1235;
   for (const t of nyTraders) await map(cucm, t.id, 'extension', String(ext++), longAgo);
   const { rows: emeaTraders } = await db.query(
@@ -97,7 +97,7 @@ async function main() {
     log.info(`ingested Cisco call from extension ${extn} → ${out.uuid}`);
   }
   fs.rmSync(tmp, { recursive: true, force: true });
-  log.info('demo integrations ready: London WBA, New York CUCM (1234 → Alex Morgan), Lab SBC; extensions 1240/1241 left unmapped');
+  log.info('demo integrations ready: London WBA, New York CUCM (1234 → Sean Foley), Lab SBC; extensions 1240/1241 left unmapped');
 }
 
 main().then(() => dbm.close()).catch(async (err) => { console.error('seed failed:', err); await dbm.close(); process.exit(1); });

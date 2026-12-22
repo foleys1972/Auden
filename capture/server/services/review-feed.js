@@ -107,6 +107,13 @@ async function list(recorder, q) {
   const line = String(q.line || '').trim();
   const cli = String(q.cli || '').trim();
   const dialled = String(q.dialled || '').trim();
+  // one person exactly (Oversight's People view): the recordings they are the trader on, or a matched participant in
+  const traderId = q.traderId !== undefined && q.traderId !== '' ? Number(q.traderId) : null;
+  if (traderId !== null && (!Number.isSafeInteger(traderId) || traderId <= 0)) throw new HttpError(400, 'bad traderId');
+  if (traderId) {
+    const x = p(traderId);
+    where.push(`(r.trader_id = ${x} OR EXISTS (SELECT 1 FROM recording_participants rp WHERE rp.recording_id = r.id AND rp.trader_id = ${x}))`);
+  }
   if (text) {
     // Words in the transcript and the chat. AND, OR, NOT and quotes are kept; two words with no operator mean AND.
     const ast = wordAst(text);
@@ -143,7 +150,7 @@ async function list(recorder, q) {
     }
     where.push(`r.id > ${p(Number(q.afterId))}`);
   }
-  if (!scan && !q.from && !q.to && !text && !user && !line && !cli && !dialled) where.push(`r.start_time >= now() - interval '24 hours'`);
+  if (!scan && !q.from && !q.to && !text && !user && !traderId && !line && !cli && !dialled) where.push(`r.start_time >= now() - interval '24 hours'`);
   if (MEDIA.includes(q.mediaType)) where.push(`r.media_type = ${p(q.mediaType)}`);
   const limit = Math.min(Math.max(Number(q.limit) || 50, 1), 200);
   const offset = Math.min(Math.max(Number.parseInt(q.offset, 10) || 0, 0), 100000);
@@ -151,7 +158,8 @@ async function list(recorder, q) {
     `SELECT r.id, r.uuid, r.media_type, r.channel, r.subject, r.start_time, r.end_time, r.duration_ms,
             r.direction, r.local_party, r.remote_party, r.counterparty, r.archive_key, r.archive_store,
             r.call_meta->>'source_caller_id' AS cli, r.call_meta->>'destination_caller_id' AS dialled,
-            t.display_name AS trader_name, t.login AS trader_login, l.name AS line_name,
+            r.trader_id, t.display_name AS trader_name, t.login AS trader_login, l.name AS line_name, l.type AS line_type,
+            r.quality_flag,
             left((SELECT string_agg(s.text, ' ' ORDER BY s.start_ms) FROM transcript_segments s WHERE s.recording_id = r.id), 4000) AS transcript,
             (SELECT COUNT(*)::int FROM chat_messages m WHERE m.recording_id = r.id) AS message_count
      FROM recordings r
@@ -166,6 +174,33 @@ async function list(recorder, q) {
     recordings: rows, hasMore: rows.length === limit, nextOffset: offset + rows.length,
     ...(scan ? { scanAfterId: Number(q.afterId) } : {}),
   };
+}
+
+/**
+ * People Oversight can look up: traders in this node's part of the organisation whose name, login, extension or a
+ * current identity (phone number, e-mail, chat handle) matches. Most recently recorded first.
+ */
+async function people(recorder, q) {
+  const scope = inScope(await scopeOf(recorder));
+  const text = String(q.q || '').trim();
+  if (text.length < 2) return { people: [] };
+  const x = like(text);
+  const digits = phoneDigits(text);
+  const { rows } = await db().query(
+    `SELECT t.id, t.display_name, t.login, t.extension, t.active, o.name AS org_unit_name,
+            (SELECT max(r.start_time) FROM recordings r WHERE r.trader_id = t.id) AS last_recorded_at,
+            (SELECT string_agg(DISTINCT i.value, ', ') FROM trader_identities i WHERE i.trader_id = t.id AND i.valid_to IS NULL
+               AND (i.value ILIKE $2 ESCAPE '\\' OR ($3::text <> '' AND regexp_replace(i.value, '[^0-9+]', '', 'g') ILIKE '%' || $3 || '%'))) AS matched_identity
+     FROM traders t JOIN org_units o ON o.id = t.org_unit_id
+     WHERE t.org_unit_id = ANY($1::bigint[])
+       AND (t.display_name ILIKE $2 ESCAPE '\\' OR t.login ILIKE $2 ESCAPE '\\' OR t.extension ILIKE $2 ESCAPE '\\'
+         OR EXISTS (SELECT 1 FROM trader_identities i WHERE i.trader_id = t.id AND i.valid_to IS NULL
+           AND (i.value ILIKE $2 ESCAPE '\\' OR ($3::text <> '' AND regexp_replace(i.value, '[^0-9+]', '', 'g') ILIKE '%' || $3 || '%'))))
+     ORDER BY t.active DESC, last_recorded_at DESC NULLS LAST, t.display_name
+     LIMIT 20`,
+    [scope, x, digits && digits.length >= 3 ? digits : ''],
+  );
+  return { people: rows.map((r) => ({ ...r, id: Number(r.id) })) };
 }
 
 async function load(recorder, id) {
@@ -299,4 +334,4 @@ async function preservedIds(recorder, raw) {
   return { preserved: rows.map((r) => Number(r.recording_id)) };
 }
 
-module.exports = { list, load, audio, preserve, preservedIds };
+module.exports = { list, people, load, audio, preserve, preservedIds };

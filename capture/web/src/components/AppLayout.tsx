@@ -1,9 +1,9 @@
-import { AppShell, Avatar, Badge, Burger, Group, Menu, NavLink, Text, Title, Tooltip, UnstyledButton, useMantineColorScheme, ScrollArea } from '@mantine/core';
+import { AppShell, Avatar, Badge, Burger, Button, Group, Menu, NavLink, Text, Title, Tooltip, UnstyledButton, useComputedColorScheme, useMantineColorScheme, ScrollArea } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { useDisclosure } from '@mantine/hooks';
 import {
   IconAlertTriangle, IconArchive, IconBroadcast, IconBuildingSkyscraper, IconClock, IconFileExport, IconGavel, IconGauge, IconKey, IconMicrophone, IconShieldLock, IconListDetails,
-  IconChecklist, IconHeartbeat, IconHierarchy2, IconLogout, IconMoon, IconPlug, IconSearch, IconSettings, IconSun, IconUsers,
+  IconChecklist, IconExternalLink, IconHeartbeat, IconHierarchy2, IconLogout, IconMoon, IconPlug, IconSearch, IconSettings, IconSun, IconUserCheck, IconUsers,
 } from '@tabler/icons-react';
 import { zoneLabel } from '../format';
 import { Link, useLocation } from 'react-router-dom';
@@ -27,6 +27,7 @@ const NAV: { group: string | null; items: NavItem[] }[] = [
     { to: '/exports', label: 'Exports', icon: IconFileExport, perm: ['exports.view', 'exports.create', 'exports.approve'] },
     { to: '/archive', label: 'Archive & retention', icon: IconArchive, perm: 'archive.view' },
     { to: '/completeness', label: 'Completeness', icon: IconChecklist, perm: 'archive.view' },
+    { to: '/reports/last-recorded', label: 'Last recorded', icon: IconUserCheck, perm: 'recordings.search' },
     { to: '/audit', label: 'Audit log', icon: IconListDetails, perm: 'audit.view' },
   ] },
   { group: 'Operations', items: [
@@ -62,7 +63,14 @@ function AlertIndicator() {
 export function AppLayout({ children }: { children: ReactNode }) {
   const { session, can, logout, timeMode, setTimeMode } = useAuth();
   const [opened, { toggle, close }] = useDisclosure();
-  const { colorScheme, toggleColorScheme } = useMantineColorScheme();
+  const { toggleColorScheme } = useMantineColorScheme();
+  const colorScheme = useComputedColorScheme('light');
+  const oversightUrl = session!.site.oversightUrl;
+  // the theme travels with the link, so Oversight opens light or dark to match
+  const oversightHref = (() => {
+    if (!oversightUrl) return null;
+    try { const u = new URL(oversightUrl); u.searchParams.set('theme', colorScheme); return u.toString(); } catch { return null; }
+  })();
   const loc = useLocation();
   const user = session!.user;
   const site = session!.site.name;
@@ -82,6 +90,14 @@ export function AppLayout({ children }: { children: ReactNode }) {
             {showSite && <Text size="sm" c="dimmed">{site}</Text>}
           </Group>
           <Group gap="xs" wrap="nowrap">
+            {oversightHref && (
+              <Tooltip label="Open Auden Oversight (transcripts, surveillance and review) in a new tab">
+                <Button component="a" href={oversightHref} target="_blank" rel="noopener" size="compact-sm" variant="subtle" color="gray"
+                  leftSection={<img src="/auden-icon.svg" alt="" width={16} height={16} />} rightSection={<IconExternalLink size={14} />}>
+                  Oversight
+                </Button>
+              </Tooltip>
+            )}
             {can('monitoring.view') && <AlertIndicator />}
             <UnstyledButton onClick={() => setTimeMode(timeMode === 'utc' ? 'site' : 'utc')} p={6}
               aria-label={`Times shown in ${timeMode === 'utc' ? 'UTC' : session!.site.timezone}. Switch to ${timeMode === 'utc' ? session!.site.timezone : 'UTC'}`}>

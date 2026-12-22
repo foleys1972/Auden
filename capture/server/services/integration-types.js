@@ -248,7 +248,7 @@ const TYPES = {
       { key: 'sipUri', label: 'SIP URI' },
       { key: 'phone', label: 'Phone number (E.164)' },
     ],
-    pool: { label: 'PBXs and SBCs sending SIPREC', addressLabel: 'IPv4 address or CIDR', pattern: String.raw`^(\d{1,3}\.){3}\d{1,3}(/\d{1,2})?$`, placeholder: '192.168.1.20', modes: ['all_active'], defaultMode: 'all_active' },
+    pool: { label: 'PBXs and SBCs sending SIPREC', addressLabel: 'IPv4 address or CIDR', pattern: String.raw`^(\d{1,3}\.){3}\d{1,3}(/\d{1,2})?$`, placeholder: '192.168.1.244', modes: ['all_active'], defaultMode: 'all_active' },
     fields: [
       { key: 'notes', label: 'Notes', type: 'text' },
     ],

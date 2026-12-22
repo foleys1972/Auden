@@ -31,3 +31,21 @@ config/local*.json
 .claude/
 .DS_Store
 Thumbs.db
+
+# Recordings and captures never belong in this repository
+*.mp3
+*.ogg
+*.opus
+*.flac
+*.m4a
+*.aac
+*.wma
+*.amr
+*.webm
+*.pcap
+*.pcapng
+!capture/test/scenarios/pcap/g711a.pcap
+**/spool/
+/capture/recordings/
+/oversight/uploads/
+/oversight/temp/

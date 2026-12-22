@@ -1,11 +1,11 @@
 import {
-  ActionIcon, Anchor, Badge, Button, Card, Checkbox, Chip, Collapse, Group, Menu, NumberInput, Pagination, Pill, Select, SimpleGrid, Stack, Table, Text, TextInput, Tooltip, VisuallyHidden,
+  ActionIcon, Anchor, Badge, Button, Card, Checkbox, Chip, Collapse, Group, Menu, NumberInput, Pagination, Pill, SegmentedControl, Select, SimpleGrid, Stack, Table, Text, TextInput, Tooltip, VisuallyHidden,
 } from '@mantine/core';
 import { DatePickerInput } from '@mantine/dates';
 import { useDisclosure } from '@mantine/hooks';
 import { IconAdjustments, IconChecks, IconColumns, IconDownload, IconRefresh, IconFileExport, IconGavel, IconLock, IconMessages, IconPlayerPlay, IconSearch, IconShieldCheck, IconShieldX, IconVolume, IconX } from '@tabler/icons-react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import dayjs from 'dayjs';
 import { api, qs } from '../api';
@@ -18,7 +18,7 @@ import { SavedSearches } from '../components/SavedSearches';
 import { CHANNEL_LABEL, date, dateTime, dateTimeIn, recordedTime, utcTime, duration, LINE_TYPE_LABEL, MEDIA_LABEL, QUALITY_FILTER, QUALITY_LABEL, SPEECH_LABEL } from '../format';
 import { saveReviewList } from '../reviewList';
 
-const FILTER_KEYS = ['q', 'last', 'from', 'to', 'orgUnitId', 'traderId', 'lineId', 'lineName', 'lineType', 'direction', 'counterparty', 'callRef', 'cli', 'dialled', 'minDurationSec', 'onHold', 'reviewed', 'status', 'metadataStatus', 'recorderId', 'integrationId', 'mediaType', 'quality', 'speech', 'cfKey', 'cfValue', 'btUser', 'btTurret', 'btCallId', 'btSlot', 'btCallType', 'btDevice', 'btTalkState', 'btIntercom', 'sort', 'page'] as const;
+const FILTER_KEYS = ['q', 'qIn', 'last', 'from', 'to', 'orgUnitId', 'traderId', 'lineId', 'lineName', 'lineType', 'direction', 'counterparty', 'callRef', 'cli', 'dialled', 'minDurationSec', 'onHold', 'reviewed', 'status', 'metadataStatus', 'recorderId', 'integrationId', 'mediaType', 'quality', 'speech', 'cfKey', 'cfValue', 'btUser', 'btTurret', 'btCallId', 'btSlot', 'btCallType', 'btDevice', 'btTalkState', 'btIntercom', 'sort', 'page'] as const;
 /** page, sort and a custom-field value on its own do not count as a search. */
 const QUERY_KEYS = FILTER_KEYS.filter((k) => k !== 'sort' && k !== 'page' && k !== 'cfValue');
 type Filters = Record<(typeof FILTER_KEYS)[number], string>;
@@ -83,10 +83,11 @@ function FilterSection({ title, children }: { title: string; children: React.Rea
 }
 
 /** Renders ts_headline output ([[term]]) with <mark> without using innerHTML. */
-function Snippet({ text }: { text: string }) {
+function Snippet({ text, source }: { text: string; source?: 'transcript' | 'chat' }) {
   const parts = text.split(/(\[\[.*?\]\])/g);
   return (
     <Text size="xs" c="dimmed" className="snippet" lineClamp={2}>
+      <Text span size="xs" fw={600} mr={6}>{source === 'chat' ? 'Chat:' : 'Transcript:'}</Text>
       {parts.map((p, i) => (p.startsWith('[[') ? <mark key={i}>{p.slice(2, -2)}</mark> : <span key={i}>{p}</span>))}
     </Text>
   );
@@ -179,7 +180,7 @@ export function SearchPage() {
       return x ? label(x) : `#${id}`;
     };
     const c: { key: string; label: string; clear: Record<string, null> }[] = [];
-    if (filters.q) c.push({ key: 'q', label: `Text: “${filters.q}”`, clear: { q: null } });
+    if (filters.q) c.push({ key: 'q', label: `${filters.qIn === 'content' ? 'Said or written' : 'Text'}: “${filters.q}”`, clear: { q: null, qIn: null } });
     if (filters.last) c.push({ key: 'last', label: `Last ${lastOf(filters.last)?.label || filters.last}`, clear: { last: null } });
     if (filters.from || filters.to) c.push({ key: 'date', label: `Date: ${filters.from ? date(filters.from) : 'any'} – ${filters.to ? date(filters.to) : 'any'}`, clear: { from: null, to: null } });
     if (filters.orgUnitId) c.push({ key: 'org', label: `Org unit: ${name(units.data?.units, filters.orgUnitId, (u) => u.name)} and below`, clear: { orgUnitId: null } });
@@ -260,15 +261,23 @@ export function SearchPage() {
 
   return (
     <>
-      <PageHeader title="Search & replay" description="Search by party, CLI, number dialled, line name, reference, transcript text or notes. Every search and replay is audited." />
+      <PageHeader title="Search & replay" description="Search the words said on calls (transcripts) and written in chats, as well as parties, CLI, number dialled, line names, references and notes. Every search and replay is audited." />
       <Card withBorder mb="sm">
         <form onSubmit={(e) => { e.preventDefault(); applyAll(); }}>
           <Group align="flex-end" gap="sm" wrap="wrap">
-            <TextInput style={{ flex: '1 1 260px' }} label="Search" placeholder="e.g. a name, CLI, number dialled, or line name"
+            <TextInput style={{ flex: '1 1 260px' }} label="Search" placeholder='Words said or written, a name, number or line, e.g. "rates desk" or fx -spot'
+              description={filters.qIn === 'content' ? 'Searching only what was said on calls and written in chats' : undefined}
               leftSection={<IconSearch size={16} />} value={q} onChange={(e) => setQ(e.currentTarget.value)}
               rightSection={q ? <ActionIcon variant="subtle" color="gray" onClick={() => { setQ(''); set({ q: null }); }} aria-label="Clear search text"><IconX size={14} /></ActionIcon> : null} />
             <DatePickerInput type="range" label="Date" placeholder="Any time" clearable style={{ flex: '0 1 260px' }} value={range}
               onChange={([a, b]) => set({ last: null, from: a ? dayjs(a).startOf('day').toISOString() : null, to: b ? dayjs(b).endOf('day').toISOString() : null })} />
+            <div>
+              <Text size="sm" fw={500} mb={4}>Search in</Text>
+              <Tooltip label="Transcripts and chats only: match the words said on calls and written in chats, not names, numbers, line names or notes" multiline maw={320}>
+                <SegmentedControl value={filters.qIn === 'content' ? 'content' : 'all'} onChange={(v) => set({ qIn: v === 'content' ? 'content' : null })}
+                  data={[{ value: 'all', label: 'Everything' }, { value: 'content', label: 'Transcripts & chats' }]} />
+              </Tooltip>
+            </div>
             <Button type="submit">Search</Button>
             <Tooltip label={dataUpdatedAt ? `Last updated ${new Date(dataUpdatedAt).toLocaleTimeString()}` : 'Refresh'}>
               <Button variant="default" leftSection={<IconRefresh size={16} />} loading={isFetching} disabled={!hasFilter} onClick={() => refetch()}>Refresh</Button>
@@ -452,7 +461,8 @@ export function SearchPage() {
                   </Table.Tr>
                 )}
                 {rows.map((r) => (
-                  <Table.Tr key={r.id} className="clickable-row" data-playing={r.id === playId || undefined} aria-selected={r.id === playId}
+                  <Fragment key={r.id}>
+                  <Table.Tr className={r.snippet ? 'clickable-row has-snippet' : 'clickable-row'} data-playing={r.id === playId || undefined} aria-selected={r.id === playId}
                     onClick={() => (r.media_type === 'chat' ? navigate(`/recordings/${r.id}`) : play(r.id))} c={r.status === 'purged' ? 'dimmed' : undefined}>
                     <Table.Td onClick={(e) => e.stopPropagation()}>
                       <Checkbox checked={selected.has(r.id)} disabled={!selectable(r)} onChange={() => toggleRow(r.id)}
@@ -479,10 +489,18 @@ export function SearchPage() {
                       {r.channel && r.channel !== 'siprec' && <Badge size="xs" variant="light" ml={6}>{CHANNEL_LABEL[r.channel] || r.channel}</Badge>}
                       {r.quality_flag && r.quality_flag !== 'ok' && <Tooltip label={r.quality_reason || 'Open the recording for how the audio was judged'} multiline maw={420}><Badge size="xs" color={r.quality_flag === 'no_audio' ? 'red' : 'orange'} variant="light" ml={6}>{QUALITY_LABEL[r.quality_flag]}</Badge></Tooltip>}
                       {r.speech_flag && r.speech_flag !== 'speech' && r.quality_flag !== 'no_audio' && <Tooltip label={r.speech_reason || SPEECH_LABEL[r.speech_flag]} multiline maw={360}><Badge size="xs" color="yellow" variant="light" ml={6}>{SPEECH_LABEL[r.speech_flag]}</Badge></Tooltip>}
-                      {r.snippet && <Snippet text={r.snippet} />}
                     </Table.Td>
                     {visible.map((c) => <Table.Td key={c.key}>{cell(c.key, r)}</Table.Td>)}
                   </Table.Tr>
+                  {r.snippet && (
+                    <Table.Tr className="snippet-row" onClick={() => navigate(`/recordings/${r.id}`)} style={{ cursor: 'pointer' }}>
+                      <Table.Td />
+                      <Table.Td colSpan={2 + visible.length} pt={0}>
+                        <Snippet text={r.snippet} source={r.snippet_source} />
+                      </Table.Td>
+                    </Table.Tr>
+                  )}
+                  </Fragment>
                 ))}
               </Table.Tbody>
             </Table>

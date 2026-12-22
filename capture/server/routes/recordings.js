@@ -89,7 +89,7 @@ module.exports = function recordingRoutes() {
   r.get('/', need('recordings.search'), wrap(async (req, res) => {
     const out = await recordings.search(req.user, req.access, req.query);
     if (req.query.q) {
-      await audit.record({ ...actor(req), action: 'recording.search', details: { query: req.query.q, results: out.total } });
+      await audit.record({ ...actor(req), action: 'recording.search', details: { query: req.query.q, ...(req.query.qIn === 'content' ? { in: 'transcripts and chats' } : {}), results: out.total } });
     }
     res.json(out);
   }));

@@ -14,4 +14,10 @@ const outboundOnly = (role) => role === 'importer' || role === 'oversight' || LE
 /** SQL for the roles that take transcription jobs. */
 const TRANSCRIBE_SQL = "role IN ('oversight', 'transcriber')";
 
-module.exports = { ROLES, LEGACY, canTranscribe, canReview, outboundOnly, TRANSCRIBE_SQL };
+/**
+ * A node on a retired role that no longer reports: it has been replaced by Auden Oversight, so Estate health does not
+ * list it and the alert rules leave it alone. One still reporting is shown, under Auden Oversight.
+ */
+const retiredAndSilent = (n, online) => LEGACY.includes(n.role) && !online;
+
+module.exports = { ROLES, LEGACY, canTranscribe, canReview, outboundOnly, retiredAndSilent, TRANSCRIBE_SQL };

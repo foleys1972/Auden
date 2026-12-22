@@ -12,4 +12,4 @@
 
 **Examples and test data.** The names, companies, numbers and addresses in the sample data, configuration and screenshots are fictional or lab examples. Default passwords and secrets in example configuration are for local testing only. Replace them before you use Auden anywhere else.
 
-**No affiliation.** Auden is an independent project. It is not affiliated with, endorsed by or supported by any vendor whose products it works with. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+**No affiliation.** Auden is an independent project. It is not affiliated with, endorsed by or supported by any vendor whose products it works with. Auden is built to integrate with platforms such as Cisco Unified CM, SIPREC session border controllers, BT TradeSense, Zoom, Genesys Cloud, Microsoft Teams and Bloomberg, but it has not been accredited or certified by any of these vendors for formal integration. Test it against your own platform versions, and obtain vendor accreditation where you need it. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

@@ -3,6 +3,9 @@ body { background: var(--mantine-color-body); }
 
 .mono { font-family: ui-monospace, Consolas, 'Cascadia Mono', monospace; font-size: 12px; }
 .clickable-row { cursor: pointer; }
+/* the matching words sit on their own line under the result they belong to */
+tr.has-snippet > td { border-bottom: none; }
+tr.snippet-row > td { padding-top: 0; }
 .snippet mark { background: var(--mantine-color-yellow-2); color: inherit; padding: 0 2px; border-radius: 2px; }
 [data-mantine-color-scheme='dark'] .snippet mark { background: var(--mantine-color-yellow-9); }
 

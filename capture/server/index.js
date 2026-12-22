@@ -83,7 +83,8 @@ async function main() {
   app.use(cookieParser());
   app.use(express.json({ limit: '2mb' }));
 
-  app.get('/api/health', (req, res) => res.json({ ok: true }));
+  // the process answers (ok) and, without a session, the bare state of its database (services/db-health.js)
+  app.get('/api/health', (req, res) => res.json({ ok: true, database: require('./services/db-health').view().state }));
   app.use('/api/auth', require('./routes/auth')());
   app.use('/api/ingest', require('./routes/ingest')(log)); // recorder nodes: bearer token, not a user session
   app.use('/api/join', require('./routes/join')()); // new servers ask to join; an admin approves (no session)
@@ -91,6 +92,7 @@ async function main() {
   app.use('/api/org', require('./routes/org')());
   app.use('/api/users', require('./routes/users')());
   app.use('/api/recordings', require('./routes/recordings')());
+  app.use('/api/reports', require('./routes/reports')());
   app.use('/api/live-calls', require('./routes/live')());
   app.use('/api/live-view', require('./routes/live-view')());
   app.use('/api/holds', require('./routes/holds')());
@@ -120,6 +122,7 @@ async function main() {
   const topology = require('./services/topology');
   setInterval(() => topology.runWindows(log).catch((err) => log.error({ err }, 'maintenance window job failed')), 30000);
   require('./services/sip-probe').start(log);   // the console's own SIP check of routers and loggers, every 10 s
+  require('./services/db-health').start(log);   // the console's own check of its database, every 10 s
   require('./services/alerts').start(log);      // alert rules every 15 s
   require('./services/forwarding').start(log);  // alerts, logs and audit to email / Teams / webhooks / syslog
   require('./services/processing').start(log);  // logger uploads: speech check, transcription, combining, then archive

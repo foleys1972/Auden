@@ -9,7 +9,7 @@ export interface Session {
   };
   grants: { role: string; orgUnit: string }[];
   permissions: string[];
-  site: { name: string; timezone: string };
+  site: { name: string; timezone: string; oversightUrl?: string | null };
   viewerTimeZone?: { zone: string; source: 'site' | 'console-default'; siteName: string | null };
 }
 
@@ -74,7 +74,9 @@ export interface RecordingRow {
     streams: { label: string; codec?: string | null; received: number; expected: number; coveragePct: number; lost: number; rejected: number; joinMs: number; lateStartMs: number | null }[];
     speech?: { flag: 'speech' | 'one_way' | 'no_speech'; engine?: 'silero' | 'energy'; note?: string; conversation?: { silencePct: number | null; crosstalkPct: number | null; longestSilenceSec: number | null }; streams: { label: string; role: string; speech: boolean; speechMs: number; speechPct: number; toneMs: number; speechLevelDb: number | null; clippingPct: number; levelWarning: string | null }[] } } | null;
   can: { replay: boolean; export: boolean; hold: boolean };
-  snippet?: string;
+  snippet?: string | null;
+  /** where the matching words were found: a call's transcript or a chat's messages */
+  snippet_source?: 'transcript' | 'chat';
 }
 
 export interface RecordingDetail extends RecordingRow {

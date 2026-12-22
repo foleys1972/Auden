@@ -1,6 +1,6 @@
 <#
   TEST SYSTEMS ONLY: run nightly by the Windows scheduled task "SIPRec - delete old test recordings".
-  Deletes recordings older than 24 hours (scripts/delete-old-recordings.js, which refuses to run unless
+  Deletes recordings older than 7 days (168 hours; override with -Hours) (scripts/delete-old-recordings.js, which refuses to run unless
   config/local.json has "console": { "testSystem": "<this host name>" }) and appends the result to logs\purge-test-recordings.log.
 
   Register (once):   schtasks /Create /TN "SIPRec - delete old test recordings" /SC DAILY /ST 23:30 /F ^
@@ -8,7 +8,7 @@
   Run now:           schtasks /Run /TN "SIPRec - delete old test recordings"
   Remove:            schtasks /Delete /TN "SIPRec - delete old test recordings" /F
 #>
-param([int]$Hours = 24)
+param([int]$Hours = 168)
 $repo = Split-Path -Parent $PSScriptRoot
 $logDir = Join-Path $repo 'logs'
 New-Item -ItemType Directory -Force $logDir | Out-Null

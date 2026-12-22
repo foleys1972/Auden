@@ -24,7 +24,7 @@ async function sessionPayload(user, expiresAt, acc) {
     },
     grants: a.grants.map((g) => ({ role: g.role_name, orgUnit: g.org_unit_name })),
     permissions: a.held(),
-    site: { name: general.siteName, timezone: general.timezone },
+    site: { name: general.siteName, timezone: general.timezone, oversightUrl: general.oversightUrl || null },
     viewerTimeZone: {
       zone: (viewerSite && viewerSite.time_zone) || general.timezone || 'UTC',
       source: viewerSite && viewerSite.time_zone ? 'site' : 'console-default',

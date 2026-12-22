@@ -64,18 +64,24 @@ async function search(user, access, f, opts = {}) {
   let rank = null;
   let qs = null;
 
+  // qIn=content: only the words spoken or written (transcripts and chat messages, weight C in refresh_recording_search),
+  // not parties, numbers, line names or notes. The index still narrows the rows first; ts_filter then rechecks them.
+  const contentOnly = f.qIn === 'content';
   if (f.q && f.q.trim()) {
     // search parties/refs (simple) and transcript/notes (english stemming)
     const text = f.q.trim();
     qs = p(text);
     const number = phoneDigits(text);
-    const parts = [
+    const parts = contentOnly ? [
+      `(r.search_tsv @@ websearch_to_tsquery('english', ${qs}) AND ts_filter(r.search_tsv, '{c}') @@ websearch_to_tsquery('english', ${qs}))`,
+      `(r.search_tsv @@ websearch_to_tsquery('simple', ${qs}) AND ts_filter(r.search_tsv, '{c}') @@ websearch_to_tsquery('simple', ${qs}))`,
+    ] : [
       `r.search_tsv @@ websearch_to_tsquery('simple', ${qs})`,
       `r.search_tsv @@ websearch_to_tsquery('english', ${qs})`,
       `l.name ILIKE ${p(like(text))} ESCAPE '\\'`,
     ];
     // a partial number still matches the CLI or the number dialled, spaces and symbols ignored
-    if (number.length >= 3) {
+    if (!contentOnly && number.length >= 3) {
       const n = p(`%${number}%`);
       parts.push(`regexp_replace(coalesce(r.call_meta->>'source_caller_id', ''), '[^0-9+]', '', 'g') ILIKE ${n}`);
       parts.push(`regexp_replace(coalesce(r.call_meta->>'destination_caller_id', ''), '[^0-9+]', '', 'g') ILIKE ${n}`);
@@ -213,6 +219,13 @@ async function search(user, access, f, opts = {}) {
     row.end_reason_text = quality.ended(row.end_reason);
     row.speech_reason = speech.explain(row.speech_flag);
     delete row.quality_brief;
+    // the matching words, only where they matched in the conversation itself, and only for someone allowed to read it:
+    // transcripts need "Read transcripts", chat text "Play recordings and read chats"
+    if (row.snippet !== undefined) {
+      const mayRead = row.media_type === 'chat' ? access.can('recordings.replay', row.org_unit_id) : access.can('recordings.transcript', row.org_unit_id);
+      if (!mayRead || !String(row.snippet || '').includes('[[')) row.snippet = null;
+      else row.snippet_source = row.media_type === 'chat' ? 'chat' : 'transcript';
+    }
     row.can = {
       replay: access.can('recordings.replay', row.org_unit_id),
       export: access.can('exports.create', row.org_unit_id),

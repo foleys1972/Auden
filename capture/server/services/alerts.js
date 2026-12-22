@@ -26,6 +26,8 @@
  *   system.test_mode     this console is a test system (short retention, test data deleted), or a test flag is ignored
  *   archive.unlocked     recordings in a WORM store not yet locked (store unreachable or refusing)
  *   archive.not_worm     a live system archiving new recordings to a folder rather than a WORM store
+ *   database.slow        the console's database has been slow to answer, or short of connections, for over a minute
+ *   database.outage      the console could not reach its database (raised once it is back: alerts are stored there)
  */
 const fs = require('fs');
 const roles = require('./node-roles');
@@ -39,7 +41,7 @@ const paths = require('../paths');
 const RANK = { info: 1, warning: 2, critical: 3 };
 const RULES = ['node.offline', 'node.not_answering', 'routers.unavailable', 'integration.no_router', 'node.join_pending', 'group.unavailable', 'group.capacity', 'router.not_placed', 'logger.quality', 'logger.abandoned',
   'node.backlog', 'logger.upload', 'node.errors', 'import.failing', 'calls.missed', 'archive.disk', 'forwarding.failing', 'processing.backlog', 'processing.transcript',
-  'system.test_mode', 'archive.unlocked', 'archive.not_worm'];
+  'system.test_mode', 'archive.unlocked', 'archive.not_worm', 'database.slow', 'database.outage'];
 
 const quiet = (n) => !n.enabled || n.mode === 'maintenance' || n.mode === 'draining';
 const ago = (iso) => (iso ? Math.round((Date.now() - new Date(iso).getTime()) / 1000) : null);
@@ -51,7 +53,9 @@ const routerSeen = new Map(); // router id -> { noLogger, startedAt, recent: [{a
 /* ------------------------------------------------------------------ rules */
 
 async function rules(m) {
-  const { groups, sources, nodes } = await topology.loadAll();
+  const all = await topology.loadAll();
+  const { groups, sources } = all;
+  const nodes = all.nodes.filter((n) => !require('./node-roles').retiredAndSilent(n, topology.isOnline(n)));
   const out = [];
   const add = (x) => out.push(x);
 
@@ -356,6 +360,28 @@ async function rules(m) {
         ? 'Their files are kept on the console (data/processing) but post-processing and the fallback both failed. See the console log.'
         : `${ps.waiting} recording(s) are queued to be written to the archive. A transcript is added after that. The oldest arrived at ${new Date(ps.oldest).toISOString()}.`,
       targetType: 'console', targetId: null, targetName: 'Post-processing', data: ps,
+    });
+  }
+
+  // database.slow / database.outage (services/db-health.js). While the database is down these rules cannot run at
+  // all (alerts live in it), so an outage is raised when it is back and stays open for 15 minutes as the record of it.
+  const dbh = require('./db-health').view();
+  const dbName = dbh.target ? `${dbh.target.database} on ${dbh.target.host}:${dbh.target.port}` : 'Database';
+  if (dbh.state === 'slow' && dbh.slowSince && Date.now() - new Date(dbh.slowSince).getTime() >= 60000) {
+    add({
+      rule: 'database.slow', key: 'database.slow:console', severity: 'warning',
+      title: dbh.pool.waiting > 0 ? `Database short of connections (${dbh.pool.waiting} request(s) waiting)` : `Database slow to answer (${dbh.latencyMs} ms)`,
+      detail: `The console's checks of ${dbName} have taken over ${dbh.slowMs} ms, or waited for a free connection, since ${dbh.slowSince}. Searches and uploads will be slow. Capture is not affected: loggers keep recordings in their spools until the console takes them.`,
+      targetType: 'database', targetId: null, targetName: dbName, data: { latencyMs: dbh.latencyMs, pool: dbh.pool },
+    });
+  }
+  if (dbh.recentOutage) {
+    const o = dbh.recentOutage;
+    add({
+      rule: 'database.outage', key: `database.outage:${o.from}`, severity: o.seconds >= 60 ? 'critical' : 'warning',
+      title: `Database was unreachable for ${o.seconds >= 120 ? `${Math.round(o.seconds / 60)} minutes` : `${o.seconds} seconds`}`,
+      detail: `The console could not reach ${dbName} from ${o.from} to ${o.to}${o.error ? ` (${o.error})` : ''}. Users could not sign in or search, and uploads were held on the loggers until it was back. Check the loggers' spools have emptied.`,
+      targetType: 'database', targetId: null, targetName: dbName, data: o,
     });
   }
 

@@ -13,6 +13,7 @@ const SECTIONS: { key: string; label: string; note?: string; fields: FieldDef[] 
       { key: 'siteName', label: 'Site name', type: 'text', description: 'Shown next to Auden Capture in the header. Use the firm or site name.' },
       { key: 'timezone', label: 'Time zone', type: 'text', description: 'IANA name, e.g. Europe/London' },
       { key: 'sessionHours', label: 'Session length (hours)', type: 'number', min: 1, max: 24 },
+      { key: 'oversightUrl', label: 'Auden Oversight address', type: 'text', description: 'Web address of Auden Oversight, e.g. https://oversight.example.com. Adds an Oversight link to the header that opens it in the same light or dark theme. Leave blank to hide the link.' },
     ],
   },
   {

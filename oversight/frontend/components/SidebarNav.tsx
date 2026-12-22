@@ -17,6 +17,8 @@ import {
   CommandLineIcon,
   LanguageIcon,
   UsersIcon,
+  ArrowTopRightOnSquareIcon,
+  IdentificationIcon,
 } from '@heroicons/react/24/outline'
 import clsx from 'clsx'
 import { signOut } from '@/lib/http'
@@ -31,6 +33,7 @@ const standalone = new Set(['/uploads', '/qa', '/transcriptions', '/logs'])
 const nav: { name: string; href: string; icon: typeof HomeIcon; needs?: string }[] = [
   { name: 'Home', href: '/', icon: HomeIcon },
   { name: 'Search', href: '/search', icon: MagnifyingGlassIcon },
+  { name: 'People', href: '/people', icon: IdentificationIcon },
   { name: 'Uploads', href: '/uploads', icon: ArrowUpTrayIcon, needs: 'review.write' },
   { name: 'QA Dashboard', href: '/qa', icon: ChartBarIcon },
   { name: 'Surveillance', href: '/surveillance', icon: EyeIcon },
@@ -52,6 +55,17 @@ export default function SidebarNav() {
   const { me, can } = useAuth()
   const allowed = nav.filter((item) => !item.needs || can(item.needs))
   const items = status && !status.connected ? allowed : allowed.filter((item) => !standalone.has(item.href))
+  // Auden Capture's web console is served from the address this server links to; the theme travels with the link
+  const captureHref = (() => {
+    if (!status?.connected || !status.console_url) return null
+    try {
+      const u = new URL(status.console_url)
+      u.searchParams.set('theme', dark ? 'dark' : 'light')
+      return u.toString()
+    } catch {
+      return null
+    }
+  })()
 
   return (
     <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col border-r border-[var(--auden-border)] bg-[var(--auden-surface)]">
@@ -87,6 +101,19 @@ export default function SidebarNav() {
         </div>
       </nav>
       <div className="mt-auto px-3 pb-4">
+        {captureHref && (
+          <a
+            href={captureHref}
+            target="_blank"
+            rel="noopener"
+            title="Open Auden Capture (recordings, search and replay, estate health) in a new tab"
+            className="mb-1 flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-[var(--auden-secondary)] hover:bg-[var(--auden-hover)] hover:text-[var(--auden-text)]"
+          >
+            <img src="/auden-icon.svg" alt="" width={20} height={20} />
+            <span className="flex-1">Auden Capture</span>
+            <ArrowTopRightOnSquareIcon className="h-4 w-4 text-[var(--auden-muted)]" />
+          </a>
+        )}
         {me && (
           <div className="mb-2 border-t border-[var(--auden-border)] px-3 pt-3">
             <div className="truncate text-sm font-medium text-[var(--auden-text)]">{me.display_name || me.username}</div>

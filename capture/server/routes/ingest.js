@@ -13,7 +13,8 @@
  *   POST /api/ingest/transcriber/jobs/:id              the lines, or { error } when the engine failed
  *
  * Auden Oversight (role "oversight"; retired "reviewer" nodes too) reads archived calls and chats. It does not copy the audio.
- *   GET  /api/ingest/review/recordings
+ *   GET  /api/ingest/review/recordings              ?traderId= for one person's calls and chats
+ *   GET  /api/ingest/review/people                  find a person (trader) by name, login, extension or identity
  *   GET  /api/ingest/review/recordings/:id
  *   GET  /api/ingest/review/recordings/:id/audio
  *   POST /api/ingest/review/preserve                 legal hold so retention does not delete a case's calls
@@ -691,6 +692,12 @@ module.exports = function ingestRoutes(log) {
     reviewerOnly(req);
     res.set('Cache-Control', 'no-store');
     res.json(await reviewFeed.list(req.recorder, req.query));
+  }));
+
+  r.get('/review/people', wrap(async (req, res) => {
+    reviewerOnly(req);
+    res.set('Cache-Control', 'no-store');
+    res.json(await reviewFeed.people(req.recorder, req.query));
   }));
 
   r.get('/review/recordings/:id/audio', wrap(async (req, res) => {

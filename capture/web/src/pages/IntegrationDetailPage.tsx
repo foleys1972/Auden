@@ -658,7 +658,7 @@ function ImportModal({ integ, type, onClose }: { integ: Integration; type: Integ
     <Modal opened onClose={onClose} title="Import identity mappings" size="xl">
       <Stack>
         <Text size="sm">One mapping per line: <code>kind,value,person login</code>. Kinds for {type.label}: {type.identityKinds.map((k) => <code key={k.key}> {k.key}</code>)}.</Text>
-        <Textarea autosize minRows={6} maxRows={14} className="mono" placeholder={`kind,value,login\n${type.identityKinds[0].key},1234,amorgan\n${type.identityKinds[0].key},1235,jrivera`}
+        <Textarea autosize minRows={6} maxRows={14} className="mono" placeholder={`kind,value,login\n${type.identityKinds[0].key},1234,sfoley\n${type.identityKinds[0].key},1235,jrivera`}
           value={text} onChange={(e) => { setText(e.currentTarget.value); setResult(null); }} />
         <DateTimePicker label="Valid from" description="Leave empty for now" clearable value={when} onChange={setWhen} maxDate={new Date()} />
         {result && (

@@ -77,10 +77,15 @@ function when(iso?: string | null): string {
   return d.toLocaleString(undefined, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
 }
 
+/** A call held in Auden Capture: a review alert, or a review that failed (its source_id is still the Capture recording). */
+function isCaptureCall(a: AlertItem): boolean {
+  return a.source_type === 'capture_recording' || a.source_type === 'capture_review_error'
+}
+
 function callHref(a: AlertItem): string | null {
   if (!a.source_id) return null
   const id = encodeURIComponent(a.source_id)
-  return a.source_type === 'capture_recording' ? `/capture/call?id=${id}` : `/call?id=${id}`
+  return isCaptureCall(a) ? `/capture/call?id=${id}` : `/call?id=${id}`
 }
 
 type Line = {
@@ -117,7 +122,7 @@ function sideOf(line: Line): { role: 'tx' | 'rx' | 'other'; color: string } {
 }
 
 function audioPath(a: AlertItem): string {
-  if (a.source_type === 'capture_recording' && a.source_id) {
+  if (isCaptureCall(a) && a.source_id) {
     return `${apiBase}/capture/recordings/${encodeURIComponent(a.source_id)}/audio`
   }
   return `${apiBase}/alerts/${encodeURIComponent(a.id)}/audio`
@@ -657,7 +662,7 @@ function ReviewPane({ alert, cases, onTell, onSettle, onCases }: {
     setTranscriptLoading(true)
     ;(async () => {
       try {
-        if (alert.source_type === 'capture_recording') {
+        if (isCaptureCall(alert)) {
           const res = await apiFetch(`${apiBase}/capture/recordings/${encodeURIComponent(alert.source_id || '')}`, { cache: 'no-store' })
           const body = await res.json().catch(() => ({}))
           if (!res.ok) throw new Error(typeof body?.detail === 'string' ? body.detail : 'Could not load the transcript')

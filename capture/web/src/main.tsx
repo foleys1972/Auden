@@ -13,6 +13,17 @@ import { AuthProvider } from './auth';
 import { App } from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
 
+// Arriving from Auden Oversight's header link (?theme=dark|light): keep the same theme here, then tidy the address.
+// Mantine keeps the choice in localStorage under this key; it is read when MantineProvider mounts below.
+(() => {
+  const url = new URL(window.location.href);
+  const t = url.searchParams.get('theme');
+  if (t !== 'dark' && t !== 'light') return;
+  try { localStorage.setItem('mantine-color-scheme-value', t); } catch { /* storage blocked: theme just follows the system */ }
+  url.searchParams.delete('theme');
+  window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+})();
+
 const theme = createTheme({
   primaryColor: 'indigo',
   defaultRadius: 'sm',

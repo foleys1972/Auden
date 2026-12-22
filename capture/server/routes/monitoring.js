@@ -125,7 +125,7 @@ module.exports = function monitoringRoutes() {
           : (!online && !taking) || dead || waiting(a).some((x) => x.severity === 'critical') ? 'critical' : !online || waiting(a).length ? 'warning' : 'ok',
       };
     };
-    const outNodes = nodes.map(nodeOut);
+    const outNodes = nodes.filter((n) => !require('../services/node-roles').retiredAndSilent(n, topology.isOnline(n))).map(nodeOut);
     // routers are the way in: with routers registered and none in service, no group is recording, whatever its loggers say
     const routersAll = outNodes.filter((n) => n.role === 'router' && n.enabled);
     const noRouter = routersAll.length > 0 && !routersAll.some((n) => n.mode === 'active' && (n.online || (n.sip && n.sip.state === 'answering')) && !(n.sip && n.sip.state === 'not_answering'));
@@ -159,6 +159,7 @@ module.exports = function monitoringRoutes() {
       groups: outGroups,
       recordingsLastHour: rec,
       processing: await require('../services/processing').stats(),
+      database: require('../services/db-health').view(),
       totals: {
         nodes: outNodes.filter((n) => n.enabled).length,
         online: outNodes.filter((n) => n.enabled && n.online).length,

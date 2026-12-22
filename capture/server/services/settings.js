@@ -21,6 +21,7 @@ const DEFAULTS = {
     siteName: 'Auden Capture',
     timezone: 'Europe/London',
     sessionHours: 8,
+    oversightUrl: '', // web address of Auden Oversight: blank hides the link in the header
   },
   retention: {
     defaultDays: 1825, // 5 years — MiFID II Art. 16(7)
@@ -113,6 +114,7 @@ const VALIDATORS = {
     !isStr(s.siteName, 80) || !s.siteName.trim() ? 'siteName must be 1-80 characters' : null,
     !isStr(s.timezone, 64) || !isTimeZone(s.timezone) ? 'timezone must be an IANA name such as Europe/London or UTC' : null,
     !isInt(s.sessionHours, 1, 24) ? 'sessionHours must be 1-24' : null,
+    s.oversightUrl && (!isStr(s.oversightUrl, 200) || !/^https?:\/\/[^\s/]+(\/\S*)?$/i.test(s.oversightUrl)) ? 'oversightUrl must be blank or an http(s):// address' : null,
   ],
   retention: (s) => [
     !isInt(s.minimumDays, floorDays(), 36500) ? `minimumDays must be ${floorDays()}-36500${testSystem() ? ' (test system)' : ' (5 years is the regulatory minimum)'}` : null,
